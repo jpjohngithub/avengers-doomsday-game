@@ -1185,19 +1185,36 @@ class LatveriaWorldV2 {
       post.position.y = 14;
       const orb = new THREE.Mesh(new THREE.SphereGeometry(2.4, 12, 12), new THREE.MeshBasicMaterial({ color: 0x10b981 }));
       orb.position.y = 28;
-      tg.add(post, orb);
+
+      const hpBarBg = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.2, 0.45),
+        new THREE.MeshBasicMaterial({ color: 0x0f172a, side: THREE.DoubleSide })
+      );
+      hpBarBg.position.y = 31.5;
+      const hpBarFill = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.0, 0.32),
+        new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide })
+      );
+      hpBarFill.position.z = 0.02;
+      hpBarBg.add(hpBarFill);
+
+      tg.add(post, orb, hpBarBg);
       this.addToWorld(tg);
 
       this.addCollider(loc.x, loc.z, 4.5, 4.5, 30);
       this.swingAnchors.push({ x: loc.x, y: 28, z: loc.z, r: 28 });
       this.energyTowers.push({
         id: loc.id,
+        pos: new THREE.Vector3(loc.x, 0, loc.z),
         x: loc.x,
         z: loc.z,
         hp: 1200,
         maxHp: 1200,
         mesh: tg,
-        orb
+        orb,
+        hpBarBg,
+        hpBarFill,
+        destroyed: false
       });
     });
 
@@ -1233,7 +1250,16 @@ class LatveriaWorldV2 {
       const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.75, 0), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
       cg.add(gem);
       this.addToWorld(cg);
-      this.lootCrystals.push({ mesh: cg, gem, baseY: cy, phase: c * 0.85, collected: false });
+      this.lootCrystals.push({
+        mesh: cg,
+        gem,
+        pos: new THREE.Vector3(cx, cy, cz),
+        baseY: cy,
+        color: 0xfbbf24,
+        phase: c * 0.85,
+        collected: false,
+        respawnTimer: 0
+      });
     }
   }
 
