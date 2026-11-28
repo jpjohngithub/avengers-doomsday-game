@@ -406,7 +406,7 @@ class LatveriaWorldV2 {
     const terrMat = this.mat(0x133824, {
       roughness: 0.88,
       metalness: 0.08,
-      map: ProceduralTextures.createGrassTexture()
+      map: (typeof ProceduralTextures !== 'undefined' && ProceduralTextures.createAlpineTerrainTexture ? ProceduralTextures.createAlpineTerrainTexture() : null)
     });
     const terrMesh = new THREE.Mesh(terrGeo, terrMat);
     terrMesh.receiveShadow = true;
@@ -435,7 +435,7 @@ class LatveriaWorldV2 {
     const aveMat = this.mat(0x1e293b, {
       roughness: 0.45,
       metalness: 0.35,
-      map: ProceduralTextures.createCobblestoneTexture()
+      map: (typeof ProceduralTextures !== 'undefined' && ProceduralTextures.createCobblestoneTexture ? ProceduralTextures.createCobblestoneTexture() : null)
     });
     const aveMesh = new THREE.Mesh(aveGeo, aveMat);
     aveMesh.position.set(0, 0.02, 100);
@@ -1242,7 +1242,7 @@ class LatveriaWorldV2 {
     const g = new THREE.Group();
     g.position.set(0, 0.0, 278.0);
 
-    const stoneMat = this.mat(0x283245, { map: ProceduralTextures.createGothicStoneTexture(), roughness: 0.65 });
+    const stoneMat = this.mat(0x283245, { map: (typeof ProceduralTextures !== 'undefined' && ProceduralTextures.createGothicStoneTexture ? ProceduralTextures.createGothicStoneTexture() : null), roughness: 0.65 });
     const goldMat = this.mat(0xd4a848, { metalness: 0.88, roughness: 0.25, rimColor: 0xfef08a });
 
     const deckGeo = new THREE.CylinderGeometry(2.45, 2.85, 0.55, 10);
