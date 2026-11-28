@@ -613,7 +613,7 @@ class DoomsdayGame {
     });
     const disp = document.getElementById('active-map-display');
     if (disp) {
-      disp.textContent = mapId === 'map_v2' ? 'BATTLEWORLD 2.0' : 'LATVÉRIA CLÁSSICA';
+      disp.textContent = mapId === 'map_v2' ? 'LATVÉRIA 2.0' : 'LATVÉRIA CLÁSSICA';
       disp.style.color = mapId === 'map_v2' ? '#34d399' : '#fbbf24';
     }
   }
