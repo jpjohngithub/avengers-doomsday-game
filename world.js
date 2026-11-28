@@ -1236,8 +1236,8 @@ class LatveriaWorld {
     const toRemove = [];
     for (let i = 0; i < this.scene.children.length; i++) {
       const child = this.scene.children[i];
-      if (child.isCamera) continue;
-      if (child.userData && child.userData.isPlayer) continue;
+      if (child.isCamera || child.isLight) continue;
+      if (child.userData && (child.userData.isPlayer || child.userData.isShowcase)) continue;
       toRemove.push(child);
     }
     for (let i = 0; i < toRemove.length; i++) {

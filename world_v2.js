@@ -59,9 +59,36 @@ class LatveriaWorldV2 extends LatveriaWorld {
   buildV2DenseVegetation() {
     const dummy = new THREE.Object3D();
 
-    // A) 20.000 Tufos de Grama em GPU (InstancedMesh com sombreamento biômico)
-    const grassGeo = new THREE.ConeGeometry(0.35, 1.45, 4);
-    grassGeo.translate(0, 0.72, 0);
+    // A) 20.000 Tufos de Grama Orgânicos Nativos (6 lâminas curvas em leque com inclinação natural)
+    const makeTuftGeo = () => {
+      const pos = [];
+      const blades = [
+        { a: 0.0,   ox: 0.0,   oz: 0.0,   h: 0.85, w: 0.10, lean: 0.16 },
+        { a: 1.05,  ox: 0.08,  oz: 0.05,  h: 0.72, w: 0.09, lean: 0.18 },
+        { a: 2.10,  ox: -0.08, oz: 0.04,  h: 0.76, w: 0.09, lean: 0.17 },
+        { a: 3.14,  ox: 0.02,  oz: -0.09, h: 0.68, w: 0.08, lean: 0.15 },
+        { a: 4.18,  ox: -0.06, oz: -0.06, h: 0.80, w: 0.09, lean: 0.19 },
+        { a: 5.23,  ox: 0.07,  oz: -0.04, h: 0.65, w: 0.08, lean: 0.16 }
+      ];
+      blades.forEach(b => {
+        const ca = Math.cos(b.a), sa = Math.sin(b.a);
+        const rx = -sa, rz = ca;
+        const p0x = b.ox - rx * b.w, p0z = b.oz - rz * b.w;
+        const p1x = b.ox + rx * b.w, p1z = b.oz + rz * b.w;
+        const midX = b.ox + ca * b.lean * 0.45, midZ = b.oz + sa * b.lean * 0.45, midY = b.h * 0.52;
+        const m0x = midX - rx * b.w * 0.55, m0z = midZ - rz * b.w * 0.55;
+        const m1x = midX + rx * b.w * 0.55, m1z = midZ + rz * b.w * 0.55;
+        const tipX = b.ox + ca * b.lean, tipZ = b.oz + sa * b.lean, tipY = b.h;
+        pos.push(p0x, 0, p0z, p1x, 0, p1z, m1x, midY, m1z);
+        pos.push(p0x, 0, p0z, m1x, midY, m1z, m0x, midY, m0z);
+        pos.push(m0x, midY, m0z, m1x, midY, m1z, tipX, tipY, tipZ);
+      });
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.computeVertexNormals();
+      return g;
+    };
+    const grassGeo = makeTuftGeo();
 
     const grassMat = new THREE.MeshStandardMaterial({
       color: 0x22c55e,

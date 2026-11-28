@@ -229,6 +229,7 @@ class DoomsdayGame {
       this.scene.remove(this.showcaseHero);
     }
     this.showcaseHero = CharacterBuilder.buildHeroMesh(heroId);
+    this.showcaseHero.userData.isShowcase = true;
     this.showcaseHero.position.set(0, 0.0, 278.0);
     this.showcaseHero.rotation.y = this.showcaseRotY;
     this.scene.add(this.showcaseHero);
@@ -532,13 +533,19 @@ class DoomsdayGame {
         </span>
       `;
       card.addEventListener('mouseenter', () => window.soundSystem.playUIHover());
-      card.addEventListener('click', () => {
+      const handleHeroSelect = (e) => {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
         window.soundSystem.init();
         window.soundSystem.playUISelect();
         document.querySelectorAll('.roster-card').forEach((c) => c.classList.remove('active'));
         card.classList.add('active');
         this.updateShowcaseHero(hero.id);
-      });
+      };
+      card.addEventListener('click', handleHeroSelect);
+      card.addEventListener('touchend', handleHeroSelect);
       rosterContainer.appendChild(card);
     });
 
@@ -564,7 +571,20 @@ class DoomsdayGame {
 
     document.getElementById('mute-toggle-btn').addEventListener('click', toggleMuteUI);
     this.setupMapSelector();
-    document.getElementById('start-game-btn').addEventListener('click', () => this.startGame());
+
+    const startBtn = document.getElementById('start-game-btn');
+    if (startBtn) {
+      const handleStart = (e) => {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        this.startGame();
+      };
+      startBtn.addEventListener('click', handleStart);
+      startBtn.addEventListener('touchend', handleStart);
+    }
+
     document.getElementById('resume-btn').addEventListener('click', () => this.togglePause(false));
     document.getElementById('pause-restart-btn').addEventListener('click', () => this.startGame());
     document.getElementById('pause-menu-btn').addEventListener('click', () => this.returnToMainMenu());
@@ -593,12 +613,25 @@ class DoomsdayGame {
 
     const cards = document.querySelectorAll('.map-card');
     cards.forEach((card) => {
-      card.addEventListener('click', () => {
+      const handleSelect = (e) => {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
         const mid = card.dataset.mapId;
-        if (mid === this.selectedMapId) return;
         window.soundSystem.init();
         window.soundSystem.playUISelect();
-        this.selectMap(mid);
+        if (mid !== this.selectedMapId) {
+          this.selectMap(mid);
+        }
+      };
+      card.addEventListener('click', handleSelect);
+      card.addEventListener('touchend', handleSelect);
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleSelect(e);
+        }
       });
     });
   }
@@ -765,7 +798,13 @@ class DoomsdayGame {
         }
       }
 
-      if (!this.isPlaying) return;
+      if (!this.isPlaying) {
+        if (code === 'Enter' || code === 'Space') {
+          e.preventDefault();
+          this.startGame();
+        }
+        return;
+      }
       if (code === 'KeyP') {
         if (!this.isGameOver && !this.worldMapOpen && !(this.skillTreeOpen)) this.togglePause();
         return;
