@@ -79,6 +79,7 @@
     const geo = new THREE.PlaneGeometry(1, 1, 2, steps);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position;
+    const uvs = geo.attributes.uv;
     const dx = x1 - x0;
     const dz = z1 - z0;
     const len = Math.hypot(dx, dz) || 1;
@@ -91,6 +92,7 @@
       const wz = z0 + dz * vFrac + nz * (uSide * width);
       const wy = this.getGroundHeight(wx, wz) + 0.09;
       pos.setXYZ(i, wx, wy, wz);
+      if (uvs) uvs.setXY(i, (uSide + 0.5) * (width / 6.0), vFrac * (len / 6.0));
     }
     geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, mat);
@@ -99,7 +101,7 @@
   };
 
   LatveriaWorld.prototype.buildConnectingRoadsAndGates = function () {
-    const stoneMat = this.mat(0x475569, { map: ProceduralTextures.createCobblestoneTexture(), roughness: 0.78 });
+    const stoneMat = this.mat(0x8892a4, { map: ProceduralTextures.createCobblestoneTexture(), mapScale: [1, 1], roughness: 0.78 });
 
     // Terrain-Conforming West Road & East Road (extended across all biomes!)
     this.buildTerrainConformingRoad(-12, 30, -900, 30, 14.0, 72, stoneMat);
@@ -989,7 +991,19 @@
 
       const chim = new THREE.Mesh(new THREE.BoxGeometry(1.3, 3.6, 1.3), trimMat2);
       chim.position.set(cfg.w * 0.24, cfg.h + 2.2, -cfg.d * 0.2);
-      hg.add(chim);
+      const belt = new THREE.Mesh(new THREE.BoxGeometry(cfg.w + 0.45, 0.34, cfg.d + 0.45), trimMat2);
+      belt.position.y = cfg.h * 0.52;
+      const porchCanopy = new THREE.Mesh(new THREE.ConeGeometry(2.3, 1.4, 4), roofMat);
+      porchCanopy.position.set(0, 4.0, cfg.d * 0.5 + 0.85);
+      porchCanopy.rotation.y = Math.PI / 4;
+      const door = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.9, 0.28), trimMat2);
+      door.position.set(0, 1.5, cfg.d * 0.5 + 0.08);
+      hg.add(chim, belt, porchCanopy, door);
+      [-1.2, 1.2].forEach(px => {
+        const pPost = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.2, 0.22), trimMat2);
+        pPost.position.set(px, 1.8, cfg.d * 0.5 + 1.45);
+        hg.add(pPost);
+      });
 
       this.scene.add(hg);
       if (this.addCollider) this.addCollider(cfg.x, cfg.z, cfg.w + 1.0, cfg.d + 1.0, cfg.h + 5.5, gy);
@@ -1040,7 +1054,7 @@
     const mergeFlatGeos = (parts) => {
       let totalVerts = 0;
       const nonIndexed = parts.map(p => {
-        const g = p.index ? p.toNonIndexed() : p.clone();
+        const g = p.index !== null ? p.toNonIndexed() : p.clone();
         totalVerts += g.attributes.position.count;
         return g;
       });
@@ -1089,8 +1103,8 @@
       const p2 = new THREE.ConeGeometry(2.0, 2.9, 7); p2.translate(0, 5.2, 0);
       const p3 = new THREE.ConeGeometry(1.3, 2.4, 7); p3.translate(0, 6.7, 0);
       const pineGeo = mergeFlatGeos([p1, p2, p3]);
-      const pineInst = new THREE.InstancedMesh(pineGeo, this.mat(0xffffff, { roughness: 0.68, rimColor: 0x86efac, flatShading: true }), Math.max(1, pineSpots.length));
-      pineInst.castShadow = true;
+      const pineInst = new THREE.InstancedMesh(pineGeo, this.mat(0xffffff, { instanceColors: true, roughness: 0.68, rimColor: 0x86efac, flatShading: true }), Math.max(1, pineSpots.length));
+      pineInst.castShadow = false;
       pineInst.frustumCulled = false;
 
       const c1 = new THREE.IcosahedronGeometry(1.95, 1); c1.scale(1.12, 0.85, 1.05); c1.translate(0, 5.0, 0);
@@ -1098,9 +1112,9 @@
       const c3 = new THREE.IcosahedronGeometry(1.42, 1); c3.scale(1.1, 0.85, 1.05); c3.translate(-1.18, 4.4, -0.52);
       const c4 = new THREE.IcosahedronGeometry(1.25, 1); c4.scale(1.05, 0.88, 1.05); c4.translate(0.15, 6.0, -0.32);
       const oakGeo = mergeFlatGeos([c1, c2, c3, c4]);
-      const oakInst = new THREE.InstancedMesh(oakGeo, this.mat(0xffffff, { roughness: 0.66, rimColor: 0xd9f99d, flatShading: true }), Math.max(1, oakSpots.length));
+      const oakInst = new THREE.InstancedMesh(oakGeo, this.mat(0xffffff, { instanceColors: true, roughness: 0.66, rimColor: 0xd9f99d, flatShading: true }), Math.max(1, oakSpots.length));
       const autumnInst = new THREE.InstancedMesh(oakGeo, this.mat(0xd97706, { roughness: 0.64, rimColor: 0xfef08a, flatShading: true }), Math.max(1, autumnSpots.length));
-      const sakuraInst = new THREE.InstancedMesh(oakGeo, this.mat(0xffffff, { roughness: 0.64, rimColor: 0xfbcfe8, flatShading: true }), Math.max(1, sakuraSpots.length));
+      const sakuraInst = new THREE.InstancedMesh(oakGeo, this.mat(0xffffff, { instanceColors: true, roughness: 0.64, rimColor: 0xfbcfe8, flatShading: true }), Math.max(1, sakuraSpots.length));
       oakInst.frustumCulled = false;
       autumnInst.frustumCulled = false;
       sakuraInst.frustumCulled = false;
@@ -1273,7 +1287,7 @@
       gDummy.scale.set(sc, sc * (0.85 + (i % 4) * 0.16), sc);
       gDummy.updateMatrix();
       grassInst.setMatrixAt(placed++, gDummy.matrix);
-      if (i % 6 === 0 && flPlaced < 4200) {
+      if (i % 6 === 0 && flPlaced < 1100) {
         flowerInst.setMatrixAt(flPlaced, gDummy.matrix);
         flowerInst.setColorAt(flPlaced, flowerPalette[flPlaced % flowerPalette.length]);
         flPlaced++;
@@ -1299,7 +1313,7 @@
       this.scene.add(ray);
     });
 
-    // 9. 2 CACHOEIRAS ANIMADAS COM ESPUMA E TRANSPARÊNCIA SUAVE NO RIO LATVER (x = ±65, z = -126)
+    // 9. 2 CACHOEIRAS ESCULPIDAS COM BACIÃO DE ROCHA E ESPUMA NO RIO LATVER (x = ±65, z = -126)
     const wfShader = new THREE.ShaderMaterial({
       uniforms: { uTime: GLOBAL_LIGHT_UNIFORMS.uTime },
       transparent: true,
@@ -1310,48 +1324,64 @@
         uniform float uTime;
         varying vec2 vUv;
         void main() {
-          float f1 = fract(vUv.y * 3.8 + uTime * 1.65);
-          float f2 = fract(vUv.y * 6.4 + uTime * 2.35 + sin(vUv.x * 12.0) * 0.15);
-          float streak = sin(vUv.x * 24.0 + uTime * 2.0) * 0.5 + 0.5;
-          float splash = (1.0 - smoothstep(0.0, 0.24, vUv.y));
-          float foam = smoothstep(0.55, 1.0, f1) * streak * 0.7 + smoothstep(0.65, 1.0, f2) * 0.5 + splash;
-          float edgeFade = smoothstep(0.0, 0.14, vUv.x) * smoothstep(1.0, 0.86, vUv.x);
-          vec3 col = mix(vec3(0.14, 0.62, 0.92), vec3(0.94, 0.99, 1.0), clamp(foam, 0.0, 1.0));
-          gl_FragColor = vec4(col, (0.76 + splash * 0.22) * edgeFade);
+          float f1 = fract(vUv.y * 4.5 + uTime * 1.85 + sin(vUv.x * 16.0) * 0.08);
+          float f2 = fract(vUv.y * 8.2 + uTime * 2.6 + cos(vUv.x * 22.0) * 0.12);
+          float streak = sin(vUv.x * 32.0) * 0.35 + 0.65;
+          float topFade = smoothstep(1.0, 0.88, vUv.y);
+          float splash = 1.0 - smoothstep(0.0, 0.22, vUv.y);
+          float foam = (smoothstep(0.45, 0.95, f1) * 0.55 + smoothstep(0.55, 0.98, f2) * 0.45) * streak + splash * 0.85;
+          float edgeFade = smoothstep(0.0, 0.22, vUv.x) * smoothstep(1.0, 0.78, vUv.x) * topFade;
+          vec3 deepCol = vec3(0.10, 0.48, 0.76);
+          vec3 foamCol = vec3(0.92, 0.98, 1.0);
+          vec3 col = mix(deepCol, foamCol, clamp(foam, 0.0, 1.0));
+          gl_FragColor = vec4(col, clamp(0.68 + splash * 0.28, 0.0, 0.95) * edgeFade);
         }
       `
     });
     const cliffRockMat = this.mat(0x475569, { roughness: 0.85, flatShading: true });
     [-65, 65].forEach(wx => {
-      const rGeo = new THREE.IcosahedronGeometry(7.5, 1);
+      const rGeo = new THREE.IcosahedronGeometry(7.2, 1);
       const rp = rGeo.attributes.position;
       for (let v = 0; v < rp.count; v++) {
-        rp.setXYZ(v, rp.getX(v) * 1.3, rp.getY(v) * 1.45, rp.getZ(v) * 0.9);
+        const vx = rp.getX(v), vy = rp.getY(v), vz = rp.getZ(v);
+        rp.setXYZ(v, vx * 1.35, vy < 0 ? vy * 0.55 : vy * 1.38, vz * 0.95);
       }
       rGeo.computeVertexNormals();
       const ridge = new THREE.Mesh(rGeo, cliffRockMat);
-      ridge.position.set(wx, 5.2, -126);
-      const sheet = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 13.0, 4, 10), wfShader);
-      sheet.position.set(wx, 5.0, -118.5);
-      sheet.rotation.x = 0.18;
-      const foam = new THREE.Mesh(new THREE.RingGeometry(1.5, 6.2, 16), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.68, side: THREE.DoubleSide }));
+      ridge.position.set(wx, 3.8, -125);
+      const sideRockL = new THREE.Mesh(new THREE.IcosahedronGeometry(4.2, 1), cliffRockMat);
+      sideRockL.scale.set(1.0, 1.4, 1.0);
+      sideRockL.position.set(wx - 4.8, 3.2, -121);
+      const sideRockR = sideRockL.clone();
+      sideRockR.position.set(wx + 4.8, 3.2, -121);
+      const sheet = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 10.8, 6, 12), wfShader);
+      sheet.position.set(wx, 3.9, -118.8);
+      sheet.rotation.x = 0.16;
+      const foam = new THREE.Mesh(new THREE.RingGeometry(1.2, 5.8, 16), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.58, side: THREE.DoubleSide, depthWrite: false }));
       foam.rotation.x = -Math.PI / 2;
-      foam.position.set(wx, -0.7, -115.5);
-      this.scene.add(ridge, sheet, foam);
-      if (this.addCollider) this.addCollider(wx, -126, 13, 10, 14, 0);
+      foam.position.set(wx, -0.78, -116.5);
+      this.scene.add(ridge, sideRockL, sideRockR, sheet, foam);
+      if (this.addCollider) this.addCollider(wx, -124, 14, 11, 13, 0);
     });
 
-    // 10. CERCAS DE MADEIRA SÓLIDAS, ROCHAS E ARBUSTOS DECORATIVOS
-    const fenceMat = this.mat(0x78350f, { roughness: 0.82 });
+    // 10. CERCAS DE MADEIRA CONECTADAS COM DOIS TRILHOS E POSTES FINCADOS NO CHÃO
+    const fenceMat = this.mat(0x5c3a21, { roughness: 0.84 });
     [-12.5, 12.5].forEach(fx => {
-      for (let fz = 18; fz <= 148; fz += 16) {
-        const gy = this.getGroundHeight(fx, fz);
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.20, 7.5), fenceMat);
-        rail.position.set(fx, gy + 0.85, fz);
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 1.4, 5), fenceMat);
-        post.position.set(fx, gy + 0.7, fz - 3.6);
-        this.scene.add(rail, post);
-        if (this.addCollider) this.addCollider(fx, fz, 0.8, 7.5, 1.8, gy);
+      for (let fz = 18; fz <= 146; fz += 16) {
+        if (Math.abs(fz - 30) < 12) continue; // Deixa cruzamento Leste-Oeste livre
+        const gy0 = this.getGroundHeight(fx, fz - 3.6);
+        const gy1 = this.getGroundHeight(fx, fz + 3.6);
+        const gyM = (gy0 + gy1) * 0.5;
+        const post0 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.35, 0.24), fenceMat);
+        post0.position.set(fx, gy0 + 0.62, fz - 3.6);
+        const post1 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.35, 0.24), fenceMat);
+        post1.position.set(fx, gy1 + 0.62, fz + 3.6);
+        const railTop = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 7.4), fenceMat);
+        railTop.position.set(fx, gyM + 1.02, fz);
+        const railBot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 7.4), fenceMat);
+        railBot.position.set(fx, gyM + 0.52, fz);
+        this.scene.add(post0, post1, railTop, railBot);
+        if (this.addCollider) this.addCollider(fx, fz, 0.7, 7.5, 1.5, gyM);
       }
     });
   };
@@ -1536,19 +1566,19 @@
       rp.setXYZ(i, rx * 1.25 * n, ry < 0 ? ry * 0.42 : ry * 0.78 * n, rz * 1.1 * n);
     }
     rockGeo.computeVertexNormals();
-    const rockMat = this.mat(0xffffff, { roughness: 0.84, flatShading: true, rimColor: 0x94a3b8 });
-    const rockCount = 380;
+    const rockMat = this.mat(0xffffff, { instanceColors: true, roughness: 0.84, flatShading: true, rimColor: 0x94a3b8 });
+    const rockCount = 320;
     const rockInst = new THREE.InstancedMesh(rockGeo, rockMat, rockCount);
-    rockInst.castShadow = true;
+    rockInst.castShadow = false;
     rockInst.frustumCulled = false;
 
     // 2. Sculpted Fluted Stone Ruins & Waymarkers lining roads and outer wilderness
     const colGeo = new THREE.CylinderGeometry(0.68, 0.88, 6.4, 8);
     colGeo.translate(0, 3.2, 0);
     const colMat = this.mat(0x64748b, { map: ProceduralTextures.createGothicStoneTexture(), roughness: 0.72 });
-    const colCount = 260;
+    const colCount = 180;
     const colInst = new THREE.InstancedMesh(colGeo, colMat, colCount);
-    colInst.castShadow = true;
+    colInst.castShadow = false;
     colInst.frustumCulled = false;
 
     // 3. Road Streetlamp Posts & Lanterns lining East/West, Tundra & South Roads
@@ -1573,10 +1603,15 @@
     postInst.frustumCulled = false;
     lanternInst.frustumCulled = false;
 
-    // 4. Doomstadt & Countryside Supply Crates with Solid Colliders
-    const crateGeo = new THREE.BoxGeometry(1.15, 1.15, 1.15);
-    crateGeo.translate(0, 0.58, 0);
-    const crateInst = new THREE.InstancedMesh(crateGeo, this.mat(0x78350f, { roughness: 0.8 }), 220);
+    // 4. Doomstadt & Village Clustered Supply Crates (grouped neatly near buildings, never scattered on lawns)
+    const crateGeo = new THREE.BoxGeometry(1.05, 1.05, 1.05);
+    crateGeo.translate(0, 0.525, 0);
+    const crateMat = this.mat(0xffffff, { map: ProceduralTextures.createWoodPlankTexture ? ProceduralTextures.createWoodPlankTexture('#5c3a21') : null, roughness: 0.82 });
+    const crateClusters = [
+      [-17.2, 120], [17.2, 118], [-17.8, 86], [17.8, 84],
+      [-17.2, 46],  [17.2, 44],  [-17.2, -20], [17.2, -22]
+    ];
+    const crateInst = new THREE.InstancedMesh(crateGeo, crateMat, crateClusters.length * 3);
     crateInst.frustumCulled = false;
 
     const dm = new THREE.Object3D();
@@ -1636,20 +1671,18 @@
     });
 
     let kIdx = 0;
-    for (let i = 0; i < 640 && kIdx < 220; i++) {
-      const side = i % 2 === 0 ? -1 : 1;
-      const kx = side * (16 + (i % 5) * 9);
-      const kz = -65 + ((i * 13) % 240);
-      if (!this.canPlaceProp(kx, kz, 1.5)) continue;
-      const gy = this.getGroundHeight(kx, kz);
-      dm.position.set(kx, gy, kz);
-      dm.rotation.set(0, i * 0.6, 0);
-      const s = 0.8 + (i % 3) * 0.25;
-      dm.scale.set(s, s, s);
-      dm.updateMatrix();
-      crateInst.setMatrixAt(kIdx++, dm.matrix);
-      if (this.addCollider) this.addCollider(kx, kz, 1.25 * s, 1.25 * s, 1.2 * s, gy);
-    }
+    crateClusters.forEach(([cx, cz], ci) => {
+      const gy = this.getGroundHeight(cx, cz);
+      const offsets = [[0, 0, 0, 1.0], [1.15, 0, 0.25, 0.92], [0.45, 1.02, 0.1, 0.82]];
+      offsets.forEach(([ox, oy, oz, s], oi) => {
+        dm.position.set(cx + ox, gy + oy, cz + oz);
+        dm.rotation.set(0, (ci + oi) * 0.35, 0);
+        dm.scale.set(s, s, s);
+        dm.updateMatrix();
+        crateInst.setMatrixAt(kIdx++, dm.matrix);
+      });
+      if (this.addCollider) this.addCollider(cx + 0.5, cz, 2.4, 1.6, 2.1, gy);
+    });
     crateInst.count = kIdx;
     crateInst.instanceMatrix.needsUpdate = true;
 
@@ -1657,8 +1690,8 @@
     const shardGeo = new THREE.OctahedronGeometry(1.15, 0);
     shardGeo.scale(0.85, 2.25, 0.85);
     shardGeo.translate(0, 1.9, 0);
-    const crystalCount = 240;
-    const crystalInst = new THREE.InstancedMesh(shardGeo, this.mat(0xffffff, { metalness: 0.45, roughness: 0.25, emissive: 0x1e293b, emissiveIntensity: 0.35 }), crystalCount);
+    const crystalCount = 180;
+    const crystalInst = new THREE.InstancedMesh(shardGeo, this.mat(0xffffff, { instanceColors: true, metalness: 0.45, roughness: 0.25, emissive: 0x1e293b, emissiveIntensity: 0.35 }), crystalCount);
     crystalInst.frustumCulled = false;
     const cOrange = new THREE.Color(0xf97316);
     const cPurple = new THREE.Color(0xa855f7);

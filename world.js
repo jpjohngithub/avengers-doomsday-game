@@ -98,10 +98,40 @@ class LatveriaWorld {
   }
 
   mat(color, opts = {}) {
-    return CustomShaders.createStylizedMaterial({
+    // Material cache: hundreds of identical stone/wood/roof materials were being
+    // compiled and uploaded separately, which was a major CPU/GPU state cost.
+    if (!this._matCache) this._matCache = new Map();
+    const key = [
+      color,
+      opts.map ? opts.map.uuid : 'nomap',
+      opts.mapScale ? opts.mapScale.join('x') : '1x1',
+      opts.vertexColors === true ? 1 : 0,
+      opts.instanceColors === true ? 1 : 0,
+      opts.isTerrain === true ? 1 : 0,
+      opts.emissive !== undefined ? opts.emissive : 0,
+      opts.emissiveIntensity !== undefined ? opts.emissiveIntensity : 0,
+      opts.metalness !== undefined ? opts.metalness : 0.04,
+      opts.roughness !== undefined ? opts.roughness : 0.68,
+      opts.rimColor !== undefined ? opts.rimColor : 0xffd7b5,
+      opts.rimStrength !== undefined ? opts.rimStrength : 0.25,
+      opts.halftone !== undefined ? opts.halftone : 0.08,
+      opts.doubleSided === true ? 1 : 0,
+      opts.transparent === true ? 1 : 0,
+      opts.opacity !== undefined ? opts.opacity : 1,
+      opts.detailScale !== undefined ? opts.detailScale : 3.5,
+      opts.detailStrength !== undefined ? opts.detailStrength : 0.14,
+      opts.bumpStrength !== undefined ? opts.bumpStrength : 0.32,
+      opts.flatShading === true ? 1 : 0
+    ].join('|');
+    if (this._matCache.has(key)) return this._matCache.get(key);
+
+    const material = CustomShaders.createStylizedMaterial({
       color,
       map: opts.map || null,
+      mapScale: opts.mapScale || [1, 1],
       vertexColors: opts.vertexColors === true,
+      instanceColors: opts.instanceColors === true,
+      isTerrain: opts.isTerrain === true,
       emissive: opts.emissive !== undefined ? opts.emissive : 0x000000,
       emissiveIntensity: opts.emissiveIntensity !== undefined ? opts.emissiveIntensity : 0.0,
       metalness: opts.metalness !== undefined ? opts.metalness : 0.04,
@@ -111,8 +141,14 @@ class LatveriaWorld {
       halftone: opts.halftone !== undefined ? opts.halftone : 0.08,
       doubleSided: opts.doubleSided === true,
       transparent: opts.transparent === true,
-      opacity: opts.opacity !== undefined ? opts.opacity : 1.0
+      opacity: opts.opacity !== undefined ? opts.opacity : 1.0,
+      detailScale: opts.detailScale,
+      detailStrength: opts.detailStrength,
+      bumpStrength: opts.bumpStrength,
+      flatShading: opts.flatShading === true
     });
+    this._matCache.set(key, material);
+    return material;
   }
 
   addShadowOverlay(w, d, x, y, z, rotX = -Math.PI / 2) {
@@ -427,7 +463,9 @@ class LatveriaWorld {
 
     const groundMat = this.mat(0xffffff, {
       map: terrainTex,
+      mapScale: [84, 84],
       vertexColors: true,
+      isTerrain: true,
       roughness: 0.88,
       rimStrength: 0.14
     });
@@ -518,8 +556,8 @@ class LatveriaWorld {
 
   buildImperialAvenueAndBridge() {
     const cobbleTex = ProceduralTextures.createCobblestoneTexture();
-    const roadMat = this.mat(0xffffff, { map: cobbleTex, roughness: 0.72, rimStrength: 0.16 });
-    const stoneMat = this.mat(0x4b556b, { map: ProceduralTextures.createGothicStoneTexture(), roughness: 0.78 });
+    const roadMat = this.mat(0xffffff, { map: cobbleTex, mapScale: [1, 16], roughness: 0.72, rimStrength: 0.16 });
+    const stoneMat = this.mat(0x4b556b, { map: ProceduralTextures.createGothicStoneTexture(), mapScale: [2, 2], roughness: 0.78 });
     const goldMat = this.mat(0xd4a848, { metalness: 0.85, roughness: 0.28, rimColor: 0xfef08a });
 
     // Grand Imperial Avenue running through Doomstadt (z: -95 to +225)
@@ -549,10 +587,7 @@ class LatveriaWorld {
     this.animatedObjects.push({ type: 'spin', mesh: crest, speed: 0.9 });
 
     // 1. Flat North River Stone Bridge (z: -94 -> -146, y = 0.0)
-    const bTex = cobbleTex.clone();
-    bTex.needsUpdate = true;
-    bTex.repeat.set(3, 14);
-    const bridgeRoadMat = this.mat(0xffffff, { map: bTex, roughness: 0.72, rimStrength: 0.16 });
+    const bridgeRoadMat = this.mat(0xffffff, { map: cobbleTex, mapScale: [4, 10], roughness: 0.72, rimStrength: 0.16 });
 
     const rDeck = new THREE.Mesh(new THREE.BoxGeometry(27.5, 1.3, 54), bridgeRoadMat);
     rDeck.position.set(0, -0.64, -120);
@@ -661,6 +696,7 @@ class LatveriaWorld {
 
       const wallMat = this.mat(0xffffff, {
         map: ProceduralTextures.createVillagePlasterTexture(cfg.wall, '#2a2030'),
+        mapScale: [1, 1],
         roughness: 0.78
       });
       const bodyGeo = new THREE.BoxGeometry(cfg.w, cfg.h, cfg.d);
@@ -676,6 +712,7 @@ class LatveriaWorld {
 
       const roofMat = this.mat(0xffffff, {
         map: ProceduralTextures.createTerracottaRoofTexture(cfg.roof, '#d97a54'),
+        mapScale: [2, 2],
         roughness: 0.62
       });
       const roofH = 5.4;
@@ -692,9 +729,32 @@ class LatveriaWorld {
       chimney.position.set(cfg.w * 0.25 * facing, cfg.h + 2.4, -cfg.d * 0.2);
       hGroup.add(chimney);
 
-      const porch = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.2, 3.4), timberMat);
-      porch.position.set(facing * (cfg.w * 0.5 + 0.8), 1.6, 0);
-      hGroup.add(porch);
+      // Detailed medieval porch with pitched canopy, posts, arched timber door & shutters
+      const porchX = facing * (cfg.w * 0.5 + 0.95);
+      const porchFloor = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.45, 3.8), stoneTrimMat);
+      porchFloor.position.set(porchX, 0.22, 0);
+      const porchRoof = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.6, 4), roofMat);
+      porchRoof.position.set(porchX, 4.2, 0);
+      porchRoof.rotation.y = Math.PI / 4;
+      const doorSlab = new THREE.Mesh(new THREE.BoxGeometry(0.32, 3.0, 1.8), timberMat);
+      doorSlab.position.set(facing * (cfg.w * 0.5 + 0.08), 1.7, 0);
+      hGroup.add(porchFloor, porchRoof, doorSlab);
+      [-1.4, 1.4].forEach(pz => {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.4, 0.24), timberMat);
+        post.position.set(facing * (cfg.w * 0.5 + 1.75), 1.9, pz);
+        hGroup.add(post);
+      });
+      // Upper overhangs, flower boxes & corner timber beams
+      const beltBeam = new THREE.Mesh(new THREE.BoxGeometry(cfg.w + 0.55, 0.36, cfg.d + 0.55), timberMat);
+      beltBeam.position.y = cfg.h * 0.52;
+      const topBeam = new THREE.Mesh(new THREE.BoxGeometry(cfg.w + 0.65, 0.36, cfg.d + 0.65), timberMat);
+      topBeam.position.y = cfg.h - 0.18;
+      hGroup.add(beltBeam, topBeam);
+      [-cfg.d * 0.26, cfg.d * 0.26].forEach(wz => {
+        const sill = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.34, 2.2), timberMat);
+        sill.position.set(facing * (cfg.w * 0.5 + 0.22), cfg.h * 0.62, wz);
+        hGroup.add(sill);
+      });
 
       this.scene.add(hGroup);
       this.addCollider(cfg.x, cfg.z, cfg.w + 1.0, cfg.d + 1.0, cfg.h + 5.5, 0);

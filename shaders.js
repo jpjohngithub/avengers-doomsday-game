@@ -188,7 +188,7 @@ const ProceduralTextures = {
   },
 
   createCobblestoneTexture() {
-    return this._cached('cobble', () => {
+    return this._cached('cobble2', () => {
       const size = 1024;
       const canvas = document.createElement('canvas');
       canvas.width = size;
@@ -196,50 +196,65 @@ const ProceduralTextures = {
       const ctx = canvas.getContext('2d');
       const rand = _seededNoise(913);
 
-      // Mortar base
-      ctx.fillStyle = '#252b3d';
+      // Damp mortar base
+      ctx.fillStyle = '#1d2331';
       ctx.fillRect(0, 0, size, size);
 
-      const rows = 14;
+      const rows = 16;
       const rowH = size / rows;
-      const palette = ['#64708a', '#57627a', '#707b96', '#5e6b82', '#6a748c', '#4e5970'];
+      const palette = ['#6b7790', '#59657d', '#7a86a0', '#616e86', '#727e98', '#505b72', '#848ea6'];
 
       for (let r = 0; r < rows; r++) {
         const y = r * rowH;
-        const offset = (r % 2) * (rowH * 0.65);
+        const offset = (r % 2) * (rowH * 0.62);
         let x = -offset;
         while (x < size) {
-          const w = rowH * (1.1 + rand() * 0.75);
-          const pad = 4;
+          const w = rowH * (1.05 + rand() * 0.9);
+          const pad = 3.5 + rand() * 2.5;
           const baseCol = palette[Math.floor(rand() * palette.length)];
+          const cx = x + pad + (w - pad * 2) * 0.5;
+          const cy = y + pad + (rowH - pad * 2) * 0.5;
+          const rx = (w - pad * 2) * 0.5;
+          const ry = (rowH - pad * 2) * 0.5;
 
-          // Stone block with hand-painted bevel highlight & cool shadow bottom
-          ctx.fillStyle = baseCol;
+          // Rounded hand-cut stone with per-stone tonal variation
+          const grad = ctx.createLinearGradient(x, y, x, y + rowH);
+          grad.addColorStop(0, baseCol);
+          grad.addColorStop(0.55, baseCol);
+          grad.addColorStop(1, 'rgba(28,34,48,0.65)');
+          ctx.fillStyle = grad;
           ctx.beginPath();
-          ctx.roundRect(x + pad, y + pad, w - pad * 2, rowH - pad * 2, 10);
+          ctx.ellipse(cx, cy, rx, ry, (rand() - 0.5) * 0.16, 0, Math.PI * 2);
           ctx.fill();
 
-          // Top warm highlight edge
-          ctx.strokeStyle = 'rgba(226, 232, 240, 0.24)';
-          ctx.lineWidth = 3;
+          // Worn top highlight
+          ctx.strokeStyle = 'rgba(236, 242, 252, 0.30)';
+          ctx.lineWidth = 2.5;
           ctx.beginPath();
-          ctx.moveTo(x + pad + 8, y + pad + 3);
-          ctx.lineTo(x + w - pad - 8, y + pad + 3);
+          ctx.ellipse(cx, cy - ry * 0.18, rx * 0.78, ry * 0.62, 0, Math.PI * 1.08, Math.PI * 1.92);
           ctx.stroke();
 
-          // Bottom cool shadow edge
-          ctx.strokeStyle = 'rgba(18, 22, 36, 0.42)';
-          ctx.lineWidth = 4;
+          // Ground shadow at the base
+          ctx.strokeStyle = 'rgba(10, 14, 24, 0.55)';
+          ctx.lineWidth = 3.5;
           ctx.beginPath();
-          ctx.moveTo(x + pad + 6, y + rowH - pad - 2);
-          ctx.lineTo(x + w - pad - 6, y + rowH - pad - 2);
+          ctx.ellipse(cx, cy + ry * 0.2, rx * 0.82, ry * 0.68, 0, Math.PI * 0.08, Math.PI * 0.92);
           ctx.stroke();
 
-          // Subtle moss / dust flecks
-          if (rand() > 0.68) {
-            ctx.fillStyle = 'rgba(67, 112, 92, 0.22)';
+          // Chips, cracks and moss
+          if (rand() > 0.72) {
+            ctx.strokeStyle = 'rgba(18, 22, 34, 0.45)';
+            ctx.lineWidth = 1.5;
             ctx.beginPath();
-            ctx.arc(x + pad + 10, y + rowH - pad - 6, 8 + rand() * 8, 0, Math.PI * 2);
+            ctx.moveTo(cx - rx * 0.3, cy - ry * 0.4);
+            ctx.lineTo(cx + rx * 0.1, cy);
+            ctx.lineTo(cx - rx * 0.1, cy + ry * 0.35);
+            ctx.stroke();
+          }
+          if (rand() > 0.66) {
+            ctx.fillStyle = 'rgba(64, 104, 78, 0.28)';
+            ctx.beginPath();
+            ctx.ellipse(cx - rx * 0.4, cy + ry * 0.3, 8 + rand() * 10, 4 + rand() * 5, 0, 0, Math.PI * 2);
             ctx.fill();
           }
 
@@ -247,26 +262,42 @@ const ProceduralTextures = {
         }
       }
 
-      // Subtle gilded imperial trim strip along stone border
-      const grad = ctx.createLinearGradient(0, 0, 72, 0);
-      grad.addColorStop(0, '#c89b3c');
-      grad.addColorStop(0.5, '#f0cc6e');
-      grad.addColorStop(1, '#856120');
+      // Wet patches reflecting the sky
+      for (let p = 0; p < 7; p++) {
+        const px = rand() * size;
+        const py = rand() * size;
+        const pr = 24 + rand() * 70;
+        const wet = ctx.createRadialGradient(px, py, 2, px, py, pr);
+        wet.addColorStop(0, 'rgba(140, 180, 220, 0.18)');
+        wet.addColorStop(1, 'rgba(20, 28, 44, 0)');
+        ctx.fillStyle = wet;
+        ctx.beginPath();
+        ctx.ellipse(px, py, pr, pr * 0.45, rand() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Gilded imperial trim strips
+      const grad = ctx.createLinearGradient(0, 0, 40, 0);
+      grad.addColorStop(0, '#8a6526');
+      grad.addColorStop(0.5, '#e8c46a');
+      grad.addColorStop(1, '#6f4e1c');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 26, size);
-      ctx.fillRect(size - 26, 0, 26, size);
+      ctx.fillRect(0, 0, 16, size);
+      ctx.fillRect(size - 16, 0, 16, size);
+      ctx.fillStyle = 'rgba(255,238,180,0.35)';
+      ctx.fillRect(5, 0, 2, size);
+      ctx.fillRect(size - 7, 0, 2, size);
 
       const tex = new THREE.CanvasTexture(canvas);
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(1, 14);
       tex.anisotropy = 8;
       return tex;
     });
   },
 
   createAlpineTerrainTexture() {
-    return this._cached('terrain', () => {
+    return this._cached('terrain2', () => {
       const size = 1024;
       const canvas = document.createElement('canvas');
       canvas.width = size;
@@ -275,61 +306,99 @@ const ProceduralTextures = {
       const rand = _seededNoise(554);
 
       const bg = ctx.createLinearGradient(0, 0, size, size);
-      bg.addColorStop(0, '#5a6f59');
-      bg.addColorStop(0.5, '#4b614b');
-      bg.addColorStop(1, '#435844');
+      bg.addColorStop(0, '#96aa8f');
+      bg.addColorStop(0.5, '#869c80');
+      bg.addColorStop(1, '#7c9276');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, size, size);
 
-      // Neutral monochrome/earth modulation patches so vertexColors tint cleanly per biome
-      for (let i = 0; i < 2600; i++) {
+      // Neutral earth / moss modulation patches so vertex colors tint cleanly per biome
+      for (let i = 0; i < 3200; i++) {
         const x = rand() * size;
         const y = rand() * size;
-        const r = 8 + rand() * 32;
+        const r = 5 + rand() * 34;
         const roll = rand();
-        ctx.fillStyle = roll > 0.62
-          ? 'rgba(218, 232, 205, 0.24)'
-          : roll > 0.28
-            ? 'rgba(56, 68, 52, 0.26)'
-            : 'rgba(132, 118, 96, 0.20)';
+        ctx.fillStyle = roll > 0.66
+          ? `rgba(224, 236, 208, ${0.10 + rand() * 0.16})`
+          : roll > 0.30
+            ? `rgba(48, 60, 44, ${0.10 + rand() * 0.18})`
+            : `rgba(126, 110, 84, ${0.08 + rand() * 0.14})`;
         ctx.beginPath();
-        ctx.ellipse(x, y, r, r * 0.56, rand() * Math.PI, 0, Math.PI * 2);
+        ctx.ellipse(x, y, r, r * (0.4 + rand() * 0.4), rand() * Math.PI, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Crisp ground pebbles, fracture lines & micro-tuft strokes
-      for (let i = 0; i < 650; i++) {
-        const x = rand() * size;
-        const y = rand() * size;
-        const rx = 2.5 + rand() * 6.5;
-        ctx.fillStyle = rand() > 0.5 ? 'rgba(38, 42, 46, 0.26)' : 'rgba(214, 219, 224, 0.20)';
-        ctx.beginPath();
-        ctx.ellipse(x, y, rx, rx * 0.68, rand() * Math.PI, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      ctx.lineWidth = 2.4;
-      for (let i = 0; i < 1900; i++) {
-        const x = rand() * size;
-        const y = rand() * size;
-        ctx.strokeStyle = rand() > 0.42 ? 'rgba(225, 240, 210, 0.30)' : 'rgba(24, 34, 28, 0.34)';
+      // Dirt trails and dry patches
+      for (let t = 0; t < 9; t++) {
+        let x = rand() * size;
+        let y = rand() * size;
+        ctx.strokeStyle = `rgba(120, 102, 78, ${0.08 + rand() * 0.1})`;
+        ctx.lineWidth = 8 + rand() * 22;
+        ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(x, y);
-        ctx.lineTo(x + (rand() - 0.5) * 9, y - 8 - rand() * 12);
+        for (let s = 0; s < 6; s++) {
+          x += (rand() - 0.5) * 90;
+          y += (rand() - 0.5) * 90;
+          ctx.lineTo(x, y);
+        }
         ctx.stroke();
+      }
+
+      // Pebbles and small rocks
+      for (let i = 0; i < 1200; i++) {
+        const x = rand() * size;
+        const y = rand() * size;
+        const rx = 1.5 + rand() * 5.5;
+        const tone = rand();
+        ctx.fillStyle = tone > 0.55 ? `rgba(196, 202, 206, ${0.16 + rand() * 0.18})` : `rgba(42, 46, 48, ${0.14 + rand() * 0.2})`;
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, rx * (0.55 + rand() * 0.4), rand() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+        if (tone > 0.82) {
+          ctx.fillStyle = 'rgba(255,255,255,0.12)';
+          ctx.beginPath();
+          ctx.ellipse(x - rx * 0.2, y - rx * 0.2, rx * 0.5, rx * 0.3, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Dense grass-blade strokes with sunlit tips
+      for (let i = 0; i < 4200; i++) {
+        const x = rand() * size;
+        const y = rand() * size;
+        const h = 5 + rand() * 13;
+        const lean = (rand() - 0.5) * 7;
+        ctx.strokeStyle = rand() > 0.38
+          ? `rgba(212, 232, 186, ${0.18 + rand() * 0.22})`
+          : `rgba(28, 42, 30, ${0.18 + rand() * 0.26})`;
+        ctx.lineWidth = 1 + rand() * 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x + lean * 0.4, y - h * 0.6, x + lean, y - h);
+        ctx.stroke();
+      }
+
+      // Tiny wildflowers
+      for (let i = 0; i < 220; i++) {
+        const x = rand() * size;
+        const y = rand() * size;
+        ctx.fillStyle = rand() > 0.5 ? 'rgba(250, 240, 190, 0.55)' : 'rgba(216, 170, 226, 0.42)';
+        ctx.beginPath();
+        ctx.arc(x, y, 1.2 + rand() * 1.6, 0, Math.PI * 2);
+        ctx.fill();
       }
 
       const tex = new THREE.CanvasTexture(canvas);
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(84, 84);
       tex.anisotropy = 8;
       return tex;
     });
   },
 
   createVillagePlasterTexture(wallHex = '#dfd7c8', timberHex = '#2c2233') {
-    return this._cached(`plaster_${wallHex}_${timberHex}`, () => {
+    return this._cached(`plaster2_${wallHex}_${timberHex}`, () => {
       const size = 512;
       const canvas = document.createElement('canvas');
       canvas.width = size;
@@ -340,72 +409,478 @@ const ProceduralTextures = {
       ctx.fillStyle = wallHex;
       ctx.fillRect(0, 0, size, size);
 
-      // Warm plaster brush clouds & subtle bottom grime
-      for (let i = 0; i < 450; i++) {
+      // Layered lime-wash plaster: broad clouds, fine grain and sun-bleached patches
+      for (let i = 0; i < 900; i++) {
         const x = rand() * size;
         const y = rand() * size;
-        const r = 14 + rand() * 44;
-        ctx.fillStyle = rand() > 0.5 ? 'rgba(255,248,235,0.09)' : 'rgba(65,55,75,0.08)';
+        const r = 6 + rand() * 58;
+        const warm = rand() > 0.48;
+        ctx.fillStyle = warm
+          ? `rgba(255,248,235,${0.035 + rand() * 0.09})`
+          : `rgba(58,48,66,${0.025 + rand() * 0.07})`;
         ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.ellipse(x, y, r, r * (0.45 + rand() * 0.5), rand() * Math.PI, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Stone foundation plinth at bottom
-      ctx.fillStyle = '#4a4e64';
-      ctx.fillRect(0, size * 0.80, size, size * 0.20);
-      ctx.fillStyle = 'rgba(20, 22, 34, 0.28)';
-      for (let x = 0; x < size; x += 64) {
-        ctx.strokeRect(x + 2, size * 0.81, 60, size * 0.09);
-        ctx.strokeRect(x - 28, size * 0.90, 60, size * 0.09);
+      // Hairline cracks and trowel scratches
+      for (let i = 0; i < 26; i++) {
+        let x = rand() * size;
+        let y = rand() * size * 0.78;
+        ctx.strokeStyle = `rgba(38,32,46,${0.10 + rand() * 0.16})`;
+        ctx.lineWidth = 0.8 + rand() * 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        for (let s = 0; s < 5 + Math.floor(rand() * 6); s++) {
+          x += (rand() - 0.5) * 22;
+          y += 4 + rand() * 14;
+          ctx.lineTo(x, y);
+        }
+        ctx.stroke();
       }
 
-      // European half-timbering beams
-      ctx.fillStyle = timberHex;
-      ctx.fillRect(0, 0, size, 22);
-      ctx.fillRect(0, size * 0.44, size, 20);
-      ctx.fillRect(0, size * 0.78, size, 18);
-      ctx.fillRect(0, 0, 22, size * 0.80);
-      ctx.fillRect(size - 22, 0, 22, size * 0.80);
-      ctx.fillRect(size * 0.5 - 9, 0, 18, size * 0.80);
+      // Damp rising from the foundation
+      const damp = ctx.createLinearGradient(0, size * 0.58, 0, size * 0.8);
+      damp.addColorStop(0, 'rgba(46,54,58,0)');
+      damp.addColorStop(1, 'rgba(32,40,42,0.30)');
+      ctx.fillStyle = damp;
+      ctx.fillRect(0, size * 0.58, size, size * 0.22);
 
-      // Diagonal timber braces
+      // Stone foundation plinth at bottom with individual beveled blocks
+      ctx.fillStyle = '#4a4e64';
+      ctx.fillRect(0, size * 0.80, size, size * 0.20);
+      const blockPalette = ['#525a72', '#464e64', '#5c647c', '#40485c'];
+      for (let row = 0; row < 3; row++) {
+        const by = size * 0.80 + row * (size * 0.066);
+        const off = row % 2 ? 30 : 0;
+        for (let x = -60 + off; x < size; x += 62) {
+          ctx.fillStyle = blockPalette[(row * 3 + Math.floor(x / 62)) % blockPalette.length];
+          ctx.fillRect(x + 2, by + 1, 58, size * 0.060);
+          ctx.strokeStyle = 'rgba(20,22,34,0.34)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 2, by + 1, 58, size * 0.060);
+          ctx.fillStyle = 'rgba(226,232,240,0.10)';
+          ctx.fillRect(x + 5, by + 3, 52, 2);
+        }
+      }
+
+      // Heavy oak half-timbering with beveled edges and grain
+      const beam = (x, y, w, h) => {
+        ctx.fillStyle = timberHex;
+        ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = 'rgba(255,226,180,0.10)';
+        ctx.fillRect(x + 2, y + 2, Math.max(1, w - 4), 2);
+        ctx.fillStyle = 'rgba(0,0,0,0.26)';
+        ctx.fillRect(x + 2, y + h - 3, Math.max(1, w - 4), 3);
+        for (let g = 0; g < 4; g++) {
+          ctx.strokeStyle = `rgba(0,0,0,${0.08 + rand() * 0.08})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x + 3 + rand() * (w - 6), y + 3);
+          ctx.lineTo(x + 3 + rand() * (w - 6), y + h - 3);
+          ctx.stroke();
+        }
+      };
+      beam(0, 0, size, 24);
+      beam(0, size * 0.44, size, 22);
+      beam(0, size * 0.78, size, 18);
+      beam(0, 0, 24, size * 0.80);
+      beam(size - 24, 0, 24, size * 0.80);
+      beam(size * 0.5 - 10, 0, 20, size * 0.80);
+
       ctx.strokeStyle = timberHex;
-      ctx.lineWidth = 14;
+      ctx.lineWidth = 15;
       ctx.beginPath();
-      ctx.moveTo(22, size * 0.44);
-      ctx.lineTo(size * 0.26, 22);
-      ctx.moveTo(size - 22, size * 0.44);
-      ctx.lineTo(size * 0.74, 22);
+      ctx.moveTo(24, size * 0.44);
+      ctx.lineTo(size * 0.26, 24);
+      ctx.moveTo(size - 24, size * 0.44);
+      ctx.lineTo(size * 0.74, 24);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,226,180,0.12)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(27, size * 0.42);
+      ctx.lineTo(size * 0.255, 27);
+      ctx.moveTo(size - 27, size * 0.42);
+      ctx.lineTo(size * 0.745, 27);
       ctx.stroke();
 
-      // Glowing warm amber windows (will pop softly against cool dusk shadows)
+      // Windows: deep frame, warm interior glow, curtains and iron mullions
       const winPositions = [
-        [68, 72, 130, 118],
-        [size - 198, 72, 130, 118],
-        [68, 258, 126, 112],
-        [size - 194, 258, 126, 112]
+        [66, 70, 132, 122],
+        [size - 198, 70, 132, 122],
+        [66, 258, 128, 112],
+        [size - 194, 258, 128, 112]
       ];
-      winPositions.forEach(([wx, wy, ww, wh]) => {
-        ctx.fillStyle = '#1b1d2b';
-        ctx.fillRect(wx - 8, wy - 8, ww + 16, wh + 16);
+      winPositions.forEach(([wx, wy, ww, wh], wi) => {
+        ctx.fillStyle = '#171a27';
+        ctx.fillRect(wx - 10, wy - 10, ww + 20, wh + 20);
+        ctx.fillStyle = 'rgba(226,232,240,0.10)';
+        ctx.fillRect(wx - 8, wy - 8, ww + 16, 3);
 
-        const wg = ctx.createRadialGradient(
-          wx + ww * 0.5, wy + wh * 0.45, 6,
-          wx + ww * 0.5, wy + wh * 0.5, ww * 0.75
-        );
-        wg.addColorStop(0, '#fff4cc');
-        wg.addColorStop(0.55, '#f59e0b');
-        wg.addColorStop(1, '#92400e');
+        const wg = ctx.createLinearGradient(wx, wy, wx + ww, wy + wh);
+        wg.addColorStop(0, '#fff7d6');
+        wg.addColorStop(0.45, '#fbbf24');
+        wg.addColorStop(1, '#7c3f10');
         ctx.fillStyle = wg;
         ctx.fillRect(wx, wy, ww, wh);
 
-        // Mullion crossbars
+        // Curtain silhouette
+        ctx.fillStyle = 'rgba(84,36,22,0.45)';
+        ctx.beginPath();
+        ctx.moveTo(wx, wy);
+        ctx.lineTo(wx + ww * 0.26, wy);
+        ctx.quadraticCurveTo(wx + ww * 0.12, wy + wh * 0.55, wx + ww * 0.24, wy + wh);
+        ctx.lineTo(wx, wy + wh);
+        ctx.fill();
+
+        // Glass highlight
+        ctx.strokeStyle = 'rgba(255,255,255,0.34)';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(wx + ww * 0.55, wy + 8);
+        ctx.lineTo(wx + ww * 0.82, wy + wh * 0.42);
+        ctx.stroke();
+
         ctx.fillStyle = '#1b1d2b';
         ctx.fillRect(wx + ww * 0.5 - 4, wy, 8, wh);
         ctx.fillRect(wx, wy + wh * 0.5 - 4, ww, 8);
+        ctx.strokeStyle = 'rgba(15,17,26,0.55)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(wx, wy, ww, wh);
       });
 
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = 8;
+      return tex;
+    });
+  },
+
+  // Clean lime plaster without baked windows/beams, for 3D half-timbered houses
+  createPlasterWallTexture(baseHex = '#e6dccb') {
+    return this._cached(`plasterWall2_${baseHex}`, () => {
+      const size = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const rand = _seededNoise(baseHex.charCodeAt(1) * 311 + 17);
+
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, size, size);
+
+      for (let i = 0; i < 1200; i++) {
+        const x = rand() * size;
+        const y = rand() * size;
+        const r = 4 + rand() * 46;
+        ctx.fillStyle = rand() > 0.5
+          ? `rgba(255,250,240,${0.03 + rand() * 0.09})`
+          : `rgba(52,44,58,${0.02 + rand() * 0.06})`;
+        ctx.beginPath();
+        ctx.ellipse(x, y, r, r * (0.4 + rand() * 0.55), rand() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Exposed brick / stone repairs
+      for (let p = 0; p < 3; p++) {
+        const px = 40 + rand() * (size - 140);
+        const py = 50 + rand() * (size - 180);
+        ctx.fillStyle = 'rgba(126,74,56,0.22)';
+        ctx.fillRect(px, py, 60 + rand() * 50, 34 + rand() * 30);
+        ctx.strokeStyle = 'rgba(58,38,34,0.28)';
+        ctx.lineWidth = 1.5;
+        for (let b = 0; b < 4; b++) {
+          ctx.strokeRect(px + 2, py + 2 + b * 9, 56 + rand() * 40, 8);
+        }
+      }
+
+      // Cracks
+      for (let i = 0; i < 18; i++) {
+        let x = rand() * size;
+        let y = rand() * size;
+        ctx.strokeStyle = `rgba(44,38,52,${0.08 + rand() * 0.13})`;
+        ctx.lineWidth = 0.7 + rand() * 1.2;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        for (let s = 0; s < 4 + Math.floor(rand() * 5); s++) {
+          x += (rand() - 0.5) * 26;
+          y += 6 + rand() * 18;
+          ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      // Soot / weather staining at the top and bottom
+      const top = ctx.createLinearGradient(0, 0, 0, 90);
+      top.addColorStop(0, 'rgba(42,38,44,0.16)');
+      top.addColorStop(1, 'rgba(42,38,44,0)');
+      ctx.fillStyle = top;
+      ctx.fillRect(0, 0, size, 90);
+      const bottom = ctx.createLinearGradient(0, size - 110, 0, size);
+      bottom.addColorStop(0, 'rgba(36,42,40,0)');
+      bottom.addColorStop(1, 'rgba(30,36,34,0.26)');
+      ctx.fillStyle = bottom;
+      ctx.fillRect(0, size - 110, size, 110);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = 8;
+      return tex;
+    });
+  },
+
+  createWoodPlankTexture(baseHex = '#4a3020') {
+    return this._cached(`woodPlank2_${baseHex}`, () => {
+      const size = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const rand = _seededNoise(baseHex.charCodeAt(1) * 733 + 5);
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, size, size);
+
+      const planks = 7;
+      const pw = size / planks;
+      for (let p = 0; p < planks; p++) {
+        const shade = (rand() - 0.5) * 22;
+        ctx.fillStyle = `rgba(${shade > 0 ? 255 : 0},${shade > 0 ? 235 : 0},${shade > 0 ? 205 : 0},${Math.abs(shade) / 255})`;
+        ctx.fillRect(p * pw, 0, pw, size);
+
+        // Grain
+        for (let g = 0; g < 18; g++) {
+          const gx = p * pw + 4 + rand() * (pw - 8);
+          ctx.strokeStyle = `rgba(18,10,6,${0.06 + rand() * 0.12})`;
+          ctx.lineWidth = 0.8 + rand() * 1.4;
+          ctx.beginPath();
+          ctx.moveTo(gx, 0);
+          for (let y = 0; y <= size; y += 26) {
+            ctx.lineTo(gx + Math.sin(y * 0.03 + p) * 3 + (rand() - 0.5) * 2, y);
+          }
+          ctx.stroke();
+        }
+
+        // Knots
+        if (rand() > 0.45) {
+          const kx = p * pw + pw * 0.5 + (rand() - 0.5) * 8;
+          const ky = 40 + rand() * (size - 80);
+          for (let k = 3; k >= 1; k--) {
+            ctx.strokeStyle = `rgba(20,11,7,${0.18 + k * 0.06})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(kx, ky, k * 4, k * 2.4, 0.2, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+
+        // Plank gap
+        ctx.fillStyle = 'rgba(8,5,4,0.42)';
+        ctx.fillRect(p * pw, 0, 2, size);
+        ctx.fillStyle = 'rgba(255,228,190,0.10)';
+        ctx.fillRect(p * pw + 2, 0, 1.5, size);
+
+        // Nails
+        [24, size - 28].forEach((ny) => {
+          ctx.fillStyle = 'rgba(28,30,34,0.75)';
+          ctx.beginPath();
+          ctx.arc(p * pw + pw * 0.5, ny, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(220,226,235,0.35)';
+          ctx.beginPath();
+          ctx.arc(p * pw + pw * 0.5 - 0.8, ny - 0.8, 1.1, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // Horizontal iron band
+      ctx.fillStyle = 'rgba(20,24,30,0.82)';
+      ctx.fillRect(0, size * 0.48, size, 12);
+      ctx.fillStyle = 'rgba(190,198,210,0.18)';
+      ctx.fillRect(0, size * 0.48 + 2, size, 2);
+      for (let b = 20; b < size; b += 52) {
+        ctx.fillStyle = 'rgba(12,15,20,0.9)';
+        ctx.beginPath();
+        ctx.arc(b, size * 0.48 + 6, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = 8;
+      return tex;
+    });
+  },
+
+  createAwningTexture(colorA = '#b91c1c', colorB = '#f8fafc') {
+    return this._cached(`awning_${colorA}_${colorB}`, () => {
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = colorB;
+      ctx.fillRect(0, 0, size, size);
+      const stripes = 8;
+      const sw = size / stripes;
+      for (let s = 0; s < stripes; s += 2) {
+        ctx.fillStyle = colorA;
+        ctx.fillRect(s * sw, 0, sw, size);
+      }
+      // Fabric folds and weathering
+      for (let x = 0; x < size; x += 4) {
+        const a = 0.05 + Math.sin(x * 0.12) * 0.035;
+        ctx.fillStyle = `rgba(12,10,14,${Math.max(0, a)})`;
+        ctx.fillRect(x, 0, 2, size);
+      }
+      const shade = ctx.createLinearGradient(0, 0, 0, size);
+      shade.addColorStop(0, 'rgba(255,255,255,0.14)');
+      shade.addColorStop(1, 'rgba(12,10,16,0.30)');
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, 0, size, size);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = 4;
+      return tex;
+    });
+  },
+
+  createShopSignTexture(icon = 'anvil') {
+    return this._cached(`shopSign_${icon}`, () => {
+      const w = 256, h = 192;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#3b2517';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#c99a4e';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(7, 7, w - 14, h - 14);
+      ctx.strokeStyle = 'rgba(255,228,180,0.28)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(16, 16, w - 32, h - 32);
+      // Plank seams
+      ctx.strokeStyle = 'rgba(20,10,6,0.45)';
+      ctx.lineWidth = 2;
+      for (let y = 48; y < h; y += 48) {
+        ctx.beginPath();
+        ctx.moveTo(8, y);
+        ctx.lineTo(w - 8, y);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#e7c170';
+      ctx.strokeStyle = '#f4dfa8';
+      ctx.lineWidth = 4;
+      if (icon === 'mug') {
+        ctx.fillRect(78, 66, 70, 72);
+        ctx.beginPath();
+        ctx.arc(152, 100, 26, -Math.PI / 2, Math.PI / 2);
+        ctx.stroke();
+        ctx.fillStyle = '#f8ecd0';
+        ctx.fillRect(78, 60, 70, 14);
+        ctx.beginPath();
+        ctx.arc(100, 52, 13, 0, Math.PI * 2);
+        ctx.arc(130, 48, 11, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (icon === 'bread') {
+        ctx.beginPath();
+        ctx.ellipse(128, 104, 62, 40, -0.18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#7c4a20';
+        ctx.lineWidth = 5;
+        for (let i = -2; i <= 2; i++) {
+          ctx.beginPath();
+          ctx.moveTo(128 + i * 18 - 10, 78);
+          ctx.quadraticCurveTo(128 + i * 18, 104, 128 + i * 18 + 10, 130);
+          ctx.stroke();
+        }
+      } else if (icon === 'key') {
+        ctx.beginPath();
+        ctx.arc(92, 96, 28, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillRect(114, 88, 78, 16);
+        ctx.fillRect(172, 100, 12, 28);
+        ctx.fillRect(190, 100, 12, 22);
+      } else {
+        // Anvil
+        ctx.fillRect(68, 74, 120, 20);
+        ctx.fillRect(92, 94, 72, 18);
+        ctx.fillRect(112, 112, 32, 26);
+        ctx.fillRect(86, 138, 84, 14);
+        ctx.beginPath();
+        ctx.moveTo(68, 74);
+        ctx.lineTo(48, 84);
+        ctx.lineTo(68, 94);
+        ctx.fill();
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.anisotropy = 4;
+      return tex;
+    });
+  },
+
+  createClockFaceTexture() {
+    return this._cached('clockFace2', () => {
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#e8dfc8';
+      ctx.beginPath();
+      ctx.arc(128, 128, 120, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#c9a24e';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(128, 128, 116, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(60,50,40,0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(128, 128, 104, 0, Math.PI * 2);
+      ctx.stroke();
+      // Minute ticks
+      for (let i = 0; i < 60; i++) {
+        const a = (i / 60) * Math.PI * 2 - Math.PI / 2;
+        const inner = i % 5 === 0 ? 86 : 96;
+        ctx.strokeStyle = i % 5 === 0 ? '#3b2f22' : 'rgba(59,47,34,0.55)';
+        ctx.lineWidth = i % 5 === 0 ? 5 : 2;
+        ctx.beginPath();
+        ctx.moveTo(128 + Math.cos(a) * inner, 128 + Math.sin(a) * inner);
+        ctx.lineTo(128 + Math.cos(a) * 106, 128 + Math.sin(a) * 106);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#3b2f22';
+      ctx.font = 'bold 26px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('XII', 128, 46);
+      ctx.fillText('III', 210, 128);
+      ctx.fillText('VI', 128, 210);
+      ctx.fillText('IX', 46, 128);
+      // Hands at 10:10
+      ctx.strokeStyle = '#2b2118';
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(128, 128);
+      ctx.lineTo(128 + Math.cos(-Math.PI / 3) * 54, 128 + Math.sin(-Math.PI / 3) * 54);
+      ctx.stroke();
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(128, 128);
+      ctx.lineTo(128 + Math.cos(Math.PI * 0.16) * 78, 128 + Math.sin(Math.PI * 0.16) * 78);
+      ctx.stroke();
+      ctx.fillStyle = '#c9a24e';
+      ctx.beginPath();
+      ctx.arc(128, 128, 8, 0, Math.PI * 2);
+      ctx.fill();
       const tex = new THREE.CanvasTexture(canvas);
       tex.anisotropy = 4;
       return tex;
@@ -413,19 +888,19 @@ const ProceduralTextures = {
   },
 
   createTerracottaRoofTexture(baseHex = '#9e4737', highlightHex = '#c76148') {
-    return this._cached(`roof_${baseHex}`, () => {
+    return this._cached(`roof2_${baseHex}_${highlightHex}`, () => {
       const size = 512;
       const canvas = document.createElement('canvas');
       canvas.width = size;
       canvas.height = size;
       const ctx = canvas.getContext('2d');
-      const rand = _seededNoise(baseHex.charCodeAt(1) * 131);
+      const rand = _seededNoise(baseHex.charCodeAt(1) * 131 + 29);
 
-      ctx.fillStyle = baseHex;
+      ctx.fillStyle = '#2a1518';
       ctx.fillRect(0, 0, size, size);
 
-      const rows = 14;
-      const cols = 12;
+      const rows = 16;
+      const cols = 13;
       const rw = size / cols;
       const rh = size / rows;
 
@@ -433,66 +908,40 @@ const ProceduralTextures = {
         for (let c = -1; c <= cols; c++) {
           const x = c * rw + (r % 2) * (rw * 0.5);
           const y = r * rh;
-          ctx.fillStyle = rand() > 0.55 ? highlightHex : baseHex;
+          const tone = rand();
+          const tile = tone > 0.72 ? highlightHex : baseHex;
+          const grad = ctx.createLinearGradient(x, y, x + rw, y + rh);
+          grad.addColorStop(0, tile);
+          grad.addColorStop(0.55, tile);
+          grad.addColorStop(1, 'rgba(34,16,20,0.55)');
+          ctx.fillStyle = grad;
           ctx.beginPath();
-          ctx.roundRect(x + 2, y + 2, rw - 4, rh - 2, [3, 3, 12, 12]);
+          ctx.moveTo(x + 1, y);
+          ctx.lineTo(x + rw - 1, y);
+          ctx.lineTo(x + rw - 1, y + rh - 5);
+          ctx.quadraticCurveTo(x + rw * 0.5, y + rh + 3, x + 1, y + rh - 5);
+          ctx.closePath();
           ctx.fill();
 
-          ctx.strokeStyle = 'rgba(20, 12, 18, 0.36)';
-          ctx.lineWidth = 2.5;
-          ctx.stroke();
-        }
-      }
+          // Raised top lip catching the sun
+          ctx.fillStyle = 'rgba(255,214,170,0.22)';
+          ctx.fillRect(x + 2, y + 1, rw - 4, 3);
+          // Deep overlap shadow
+          ctx.fillStyle = 'rgba(18,8,12,0.42)';
+          ctx.fillRect(x + 1, y + rh - 5, rw - 2, 4);
 
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(2, 2);
-      tex.anisotropy = 4;
-      return tex;
-    });
-  },
-
-  createGothicStoneTexture() {
-    return this._cached('gothicStone', () => {
-      const size = 1024;
-      const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext('2d');
-      const rand = _seededNoise(773);
-
-      ctx.fillStyle = '#141926';
-      ctx.fillRect(0, 0, size, size);
-
-      const rows = 12;
-      const rowH = size / rows;
-      const cols = 6;
-      const colW = size / cols;
-
-      for (let r = 0; r < rows; r++) {
-        const off = (r % 2) * (colW * 0.5);
-        for (let c = -1; c <= cols; c++) {
-          const x = c * colW + off;
-          const y = r * rowH;
-          const tone = 38 + Math.floor(rand() * 20);
-          ctx.fillStyle = `rgb(${tone}, ${tone + 7}, ${tone + 20})`;
-          ctx.fillRect(x + 4, y + 4, colW - 8, rowH - 8);
-
-          // Highlight bevel top/left
-          ctx.fillStyle = 'rgba(148, 175, 215, 0.16)';
-          ctx.fillRect(x + 4, y + 4, colW - 8, 5);
-          ctx.fillRect(x + 4, y + 4, 5, rowH - 8);
-
-          // Cracks & weathering
-          if (rand() > 0.70) {
-            ctx.strokeStyle = 'rgba(8, 11, 18, 0.55)';
-            ctx.lineWidth = 2.5;
+          // Weathered speckles and moss in the joints
+          if (rand() > 0.55) {
+            for (let s = 0; s < 5; s++) {
+              ctx.fillStyle = `rgba(${rand() > 0.5 ? '210,180,150' : '70,96,58'},${0.08 + rand() * 0.16})`;
+              ctx.fillRect(x + 4 + rand() * (rw - 8), y + 3 + rand() * (rh - 8), 2 + rand() * 5, 1 + rand() * 3);
+            }
+          }
+          if (rand() > 0.86) {
+            ctx.fillStyle = 'rgba(66,92,52,0.34)';
             ctx.beginPath();
-            ctx.moveTo(x + 18, y + 12);
-            ctx.lineTo(x + 36, y + 34);
-            ctx.lineTo(x + 28, y + 54);
-            ctx.stroke();
+            ctx.ellipse(x + rw * 0.5, y + rh - 4, rw * 0.22, 3.5, 0, 0, Math.PI * 2);
+            ctx.fill();
           }
         }
       }
@@ -500,7 +949,94 @@ const ProceduralTextures = {
       const tex = new THREE.CanvasTexture(canvas);
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(3, 2);
+      tex.anisotropy = 8;
+      return tex;
+    });
+  },
+
+  createGothicStoneTexture() {
+    return this._cached('gothicStone2', () => {
+      const size = 1024;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const rand = _seededNoise(773);
+
+      ctx.fillStyle = '#0d121d';
+      ctx.fillRect(0, 0, size, size);
+
+      const rows = 10;
+      const rowH = size / rows;
+      const cols = 5;
+      const colW = size / cols;
+
+      for (let r = 0; r < rows; r++) {
+        const off = (r % 2) * (colW * 0.5);
+        for (let c = -1; c <= cols; c++) {
+          const x = c * colW + off;
+          const y = r * rowH;
+          const tone = 40 + Math.floor(rand() * 22);
+          const grad = ctx.createLinearGradient(x, y, x, y + rowH);
+          grad.addColorStop(0, `rgb(${tone + 14}, ${tone + 20}, ${tone + 34})`);
+          grad.addColorStop(0.6, `rgb(${tone}, ${tone + 7}, ${tone + 20})`);
+          grad.addColorStop(1, `rgb(${tone - 12}, ${tone - 6}, ${tone + 8})`);
+          ctx.fillStyle = grad;
+          ctx.fillRect(x + 4, y + 4, colW - 8, rowH - 8);
+
+          // Chisel marks
+          for (let m = 0; m < 10; m++) {
+            ctx.strokeStyle = `rgba(${rand() > 0.5 ? '180,196,220' : '6,10,16'},${0.05 + rand() * 0.08})`;
+            ctx.lineWidth = 1 + rand() * 2;
+            const mx = x + 10 + rand() * (colW - 20);
+            const my = y + 10 + rand() * (rowH - 20);
+            ctx.beginPath();
+            ctx.moveTo(mx, my);
+            ctx.lineTo(mx + (rand() - 0.5) * 30, my + (rand() - 0.5) * 14);
+            ctx.stroke();
+          }
+
+          // Beveled light from above-left
+          ctx.fillStyle = 'rgba(166, 190, 226, 0.18)';
+          ctx.fillRect(x + 4, y + 4, colW - 8, 5);
+          ctx.fillRect(x + 4, y + 4, 5, rowH - 8);
+          ctx.fillStyle = 'rgba(4, 7, 12, 0.42)';
+          ctx.fillRect(x + 4, y + rowH - 9, colW - 8, 5);
+          ctx.fillRect(x + colW - 9, y + 4, 5, rowH - 8);
+
+          // Cracks & moss
+          if (rand() > 0.62) {
+            ctx.strokeStyle = 'rgba(4, 7, 12, 0.6)';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(x + 18, y + 12);
+            ctx.lineTo(x + 36 + rand() * 20, y + 34);
+            ctx.lineTo(x + 28, y + 54 + rand() * 20);
+            ctx.stroke();
+          }
+          if (rand() > 0.58) {
+            ctx.fillStyle = 'rgba(52, 82, 48, 0.26)';
+            ctx.beginPath();
+            ctx.ellipse(x + 8 + rand() * 20, y + rowH - 8, 10 + rand() * 18, 5 + rand() * 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // Damp streaks running down the wall
+      for (let s = 0; s < 30; s++) {
+        const sx = rand() * size;
+        const grad = ctx.createLinearGradient(0, 0, 0, size);
+        grad.addColorStop(0, 'rgba(10,18,24,0)');
+        grad.addColorStop(0.6, `rgba(10,18,24,${0.04 + rand() * 0.06})`);
+        grad.addColorStop(1, 'rgba(10,18,24,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(sx, rand() * size * 0.4, 3 + rand() * 9, size * (0.3 + rand() * 0.6));
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
       tex.anisotropy = 8;
       return tex;
     });
@@ -910,11 +1446,19 @@ const CustomShaders = {
     GLOBAL_LIGHT_UNIFORMS.uTime.value = time;
     GLOBAL_LIGHT_UNIFORMS.uIndoorMix.value = indoorMix;
     for (let i = 0; i < 4; i++) {
-      if (i < dynLights.length) {
+      if (i < dynLights.length && dynLights[i] && dynLights[i].pos) {
         const l = dynLights[i];
         GLOBAL_LIGHT_UNIFORMS.uDynLightsPos.value[i].copy(l.pos);
-        GLOBAL_LIGHT_UNIFORMS.uDynLightsColor.value[i].set(l.r, l.g, l.b);
-        GLOBAL_LIGHT_UNIFORMS.uDynLightsRange.value[i] = l.range || 10.0;
+        if (typeof l.r === 'number' && !Number.isNaN(l.r)) {
+          GLOBAL_LIGHT_UNIFORMS.uDynLightsColor.value[i].set(l.r, l.g, l.b);
+        } else if (l.color !== undefined) {
+          const c = new THREE.Color(l.color);
+          const mult = l.intensity !== undefined ? l.intensity : 1.0;
+          GLOBAL_LIGHT_UNIFORMS.uDynLightsColor.value[i].set(c.r * mult, c.g * mult, c.b * mult);
+        } else {
+          GLOBAL_LIGHT_UNIFORMS.uDynLightsColor.value[i].set(0, 0, 0);
+        }
+        GLOBAL_LIGHT_UNIFORMS.uDynLightsRange.value[i] = l.range || (l.intensity ? 14.0 : 10.0);
       } else {
         GLOBAL_LIGHT_UNIFORMS.uDynLightsPos.value[i].set(0, -120, 0);
         GLOBAL_LIGHT_UNIFORMS.uDynLightsColor.value[i].set(0, 0, 0);
@@ -954,8 +1498,13 @@ const CustomShaders = {
 
         uColor: { value: color },
         uHasMap: { value: map ? 1.0 : 0.0 },
-        uHasVertexColors: { value: opts.vertexColors ? 1.0 : 0.0 },
+        uHasVertexColors: { value: (opts.vertexColors || opts.instanceColors) ? 1.0 : 0.0 },
+        uIsTerrain: { value: opts.isTerrain ? 1.0 : 0.0 },
         uMap: { value: map },
+        uMapScale: { value: new THREE.Vector2(
+          opts.mapScale ? opts.mapScale[0] : 1.0,
+          opts.mapScale ? opts.mapScale[1] : 1.0
+        ) },
         uDetailMap: { value: detailMap },
         uDetailScale: { value: opts.detailScale !== undefined ? opts.detailScale : 3.5 },
         uDetailStrength: { value: opts.detailStrength !== undefined ? opts.detailStrength : 0.14 },
@@ -989,10 +1538,12 @@ const CustomShaders = {
 
         void main() {
           vUv = uv;
+          vVColor = vec3(1.0);
           #ifdef USE_COLOR
-            vVColor = color;
-          #else
-            vVColor = vec3(1.0);
+            vVColor *= color;
+          #endif
+          #ifdef USE_INSTANCING_COLOR
+            vVColor *= instanceColor;
           #endif
           vec3 pos = position;
           if (uClothWave > 0.001) {
@@ -1002,9 +1553,14 @@ const CustomShaders = {
             pos.z += w * pin * uClothWave;
             pos.x += sin(uTime * 2.3 + pos.y * 2.0) * 0.05 * pin * uClothWave;
           }
-          vec4 worldPos = modelMatrix * vec4(pos, 1.0);
+          #ifdef USE_INSTANCING
+            vec4 worldPos = modelMatrix * instanceMatrix * vec4(pos, 1.0);
+            vNormalW = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
+          #else
+            vec4 worldPos = modelMatrix * vec4(pos, 1.0);
+            vNormalW = normalize(mat3(modelMatrix) * normal);
+          #endif
           vWorldPos = worldPos.xyz;
-          vNormalW = normalize(mat3(modelMatrix) * normal);
           gl_Position = projectionMatrix * viewMatrix * worldPos;
         }
       `,
@@ -1030,7 +1586,9 @@ const CustomShaders = {
         uniform vec3 uColor;
         uniform float uHasMap;
         uniform float uHasVertexColors;
+        uniform float uIsTerrain;
         uniform sampler2D uMap;
+        uniform vec2 uMapScale;
         uniform sampler2D uDetailMap;
         uniform float uDetailScale;
         uniform float uDetailStrength;
@@ -1068,13 +1626,13 @@ const CustomShaders = {
           vec3 albedo = uColor;
           if (uHasVertexColors > 0.5) {
             albedo *= vVColor;
-            if (vWorldPos.y < 1.5 && abs(vWorldPos.x) > 12.5) {
+            if (uIsTerrain > 0.5 && vWorldPos.y < 1.5 && abs(vWorldPos.x) > 12.5) {
               float meadow = sin(vWorldPos.x * 0.075) * cos(vWorldPos.z * 0.075) * 0.5 + 0.5;
-              albedo *= mix(vec3(0.90, 0.97, 0.90), vec3(1.14, 1.18, 0.88), meadow);
+              albedo *= mix(vec3(0.92, 0.98, 0.92), vec3(1.06, 1.10, 0.94), meadow);
             }
           }
           if (uHasMap > 0.5) {
-            albedo *= texture2D(uMap, vUv).rgb;
+            albedo *= texture2D(uMap, vUv * uMapScale).rgb;
           }
           float detail = texture2D(uDetailMap, vUv * uDetailScale).r;
           albedo *= mix(1.0, 0.85 + detail * 0.30, uDetailStrength);

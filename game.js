@@ -131,7 +131,12 @@ class DoomsdayGame {
       powerPreference: 'high-performance'
     });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+    // Cap at 1x: the old 1.25x drew 56% more pixels for almost no visible gain.
+    this._qualityTier = 1;
+    this._perfAccum = 0;
+    this._perfSamples = 0;
+    this._perfCooldown = 4;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -147,7 +152,7 @@ class DoomsdayGame {
       this.composer.addPass(new THREE.RenderPass(this.scene, this.camera));
 
       this.bloomPass = new THREE.UnrealBloomPass(
-        new THREE.Vector2(Math.floor(window.innerWidth * 0.5), Math.floor(window.innerHeight * 0.5)),
+        new THREE.Vector2(Math.floor(window.innerWidth * 0.4), Math.floor(window.innerHeight * 0.4)),
         0.18, // crisp selective cartoon bloom
         0.36,
         0.92
@@ -166,6 +171,30 @@ class DoomsdayGame {
     this.loadWorld(this.selectedMapId);
     this.initDoctorDoom();
     this.spawnDoombots();
+  }
+
+  // Adaptive quality: if the GPU cannot hold ~42 FPS, drop resolution and bloom.
+  setQualityTier(tier) {
+    this._qualityTier = tier;
+    const dpr = window.devicePixelRatio || 1;
+    this.renderer.setPixelRatio(tier >= 1 ? Math.min(dpr, 1.0) : 0.75);
+    if (this.bloomPass) this.bloomPass.enabled = tier > 0;
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    if (this.composer) this.composer.setSize(window.innerWidth, window.innerHeight);
+  }
+
+  updateAdaptiveQuality(dt) {
+    this._perfCooldown -= dt;
+    if (this._perfCooldown > 0) return;
+    this._perfAccum += dt;
+    this._perfSamples++;
+    if (this._perfSamples < 90) return;
+    const avg = this._perfAccum / this._perfSamples;
+    this._perfAccum = 0;
+    this._perfSamples = 0;
+    this._perfCooldown = 2.5;
+    const fps = 1 / Math.max(avg, 0.0001);
+    if (fps < 42 && this._qualityTier > 0) this.setQualityTier(this._qualityTier - 1);
   }
 
   // Register Verlet cloth meshes into world scene cleanly
@@ -312,6 +341,10 @@ class DoomsdayGame {
       const mesh = CharacterBuilder.buildDoombotMesh(variant);
       mesh.position.set(lx, ly, lz);
       this.scene.add(mesh);
+      // One shadow caster per bot instead of 42: 828 -> 46 shadow draws.
+      mesh.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+      const botChest = mesh.userData.parts && mesh.userData.parts.chest.children[0];
+      if (botChest) botChest.castShadow = true;
       const hpVal = variant === 'bruiser' ? 420 : variant === 'vanguard' ? 290 : variant === 'arcane' ? 240 : 210;
       this.doombots.push({
         mesh,
@@ -755,9 +788,9 @@ class DoomsdayGame {
     window.addEventListener('resize', () => {
       this.camera.aspect = window.innerWidth / window.innerHeight;
       this.camera.updateProjectionMatrix();
-      this.renderer.setSize(window.innerWidth, window.innerHeight);
+      this.setQualityTier(this._qualityTier);
       if (this.composer) this.composer.setSize(window.innerWidth, window.innerHeight);
-      if (this.bloomPass) this.bloomPass.setSize(Math.floor(window.innerWidth * 0.5), Math.floor(window.innerHeight * 0.5));
+      if (this.bloomPass) this.bloomPass.setSize(Math.floor(window.innerWidth * 0.4), Math.floor(window.innerHeight * 0.4));
       if (this.colorGradePass) {
         this.colorGradePass.uniforms.uResolution.value.set(window.innerWidth, window.innerHeight);
       }
@@ -3398,6 +3431,7 @@ class DoomsdayGame {
 
     const rawDelta = Math.min(this.clock.getDelta(), 0.05);
     const elapsed = this.clock.elapsedTime;
+    this.updateAdaptiveQuality(rawDelta);
 
     if (this.slowMoTimer > 0) {
       this.slowMoTimer -= rawDelta;

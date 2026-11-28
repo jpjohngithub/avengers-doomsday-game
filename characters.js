@@ -1093,16 +1093,24 @@ class CharacterBuilder {
     return m;
   }
 
+  static inkMaterial(color) {
+    // One shared outline material instead of a new MeshBasicMaterial per part.
+    if (!CharacterBuilder._inkMaterials) CharacterBuilder._inkMaterials = new Map();
+    let m = CharacterBuilder._inkMaterials.get(color);
+    if (!m) {
+      m = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide });
+      CharacterBuilder._inkMaterials.set(color, m);
+    }
+    return m;
+  }
+
   static addOutlined(parent, geo, material, outline = 0.011, outlineColor = 0x090b15) {
     const mesh = new THREE.Mesh(geo, material);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     const effOutline = outline * 0.56;
     if (effOutline > 0.0018) {
-      const inkMat = new THREE.MeshBasicMaterial({
-        color: outlineColor,
-        side: THREE.BackSide
-      });
+      const inkMat = this.inkMaterial(outlineColor);
       const inkMesh = new THREE.Mesh(geo, inkMat);
       inkMesh.scale.setScalar(1.0 + effOutline * 2.0);
       mesh.add(inkMesh);
@@ -1937,17 +1945,37 @@ class CharacterBuilder {
   // ==========================================================================
   // DOOMBots (LEAN CARTOON RIG FOR 32 ACTIVE SOLDIERS)
   // ==========================================================================
+  static doombotMaterials(variant) {
+    // Shared per-variant materials: 46 bots used to build 184+ separate shaders.
+    if (!CharacterBuilder._doombotMats) CharacterBuilder._doombotMats = new Map();
+    if (CharacterBuilder._doombotMats.has(variant)) return CharacterBuilder._doombotMats.get(variant);
+
+    const isArcane = variant === 'arcane';
+    const isSniper = variant === 'sniper';
+    const isBruiser = variant === 'bruiser';
+    const set = {
+      steelMat: this.stylized(isBruiser ? 0x334155 : isSniper ? 0x475569 : 0x64748b, { metalness: 0.82, roughness: 0.25 }),
+      darkJointMat: this.stylized(0x1e293b, { metalness: 0.75, roughness: 0.32 }),
+      emeraldMat: this.stylized(isArcane ? 0x581c87 : isSniper ? 0x7f1d1d : isBruiser ? 0x7c2d12 : 0x064e3b, { roughness: 0.52 }),
+      glowHex: isArcane ? 0xa855f7 : isSniper ? 0xef4444 : isBruiser ? 0xf97316 : 0x10b981
+    };
+    set.eyeMat = new THREE.MeshBasicMaterial({ color: set.glowHex });
+    CharacterBuilder._doombotMats.set(variant, set);
+    return set;
+  }
+
   static buildDoombotMesh(variant = 'vanguard') {
     const root = new THREE.Group();
     const isArcane = variant === 'arcane';
     const isSniper = variant === 'sniper';
     const isBruiser = variant === 'bruiser';
 
-    const steelMat = this.stylized(isBruiser ? 0x334155 : isSniper ? 0x475569 : 0x64748b, { metalness: 0.82, roughness: 0.25 });
-    const darkJointMat = this.stylized(0x1e293b, { metalness: 0.75, roughness: 0.32 });
-    const emeraldMat = this.stylized(isArcane ? 0x581c87 : isSniper ? 0x7f1d1d : isBruiser ? 0x7c2d12 : 0x064e3b, { roughness: 0.52 });
-    const glowHex = isArcane ? 0xa855f7 : isSniper ? 0xef4444 : isBruiser ? 0xf97316 : 0x10b981;
-    const eyeMat = new THREE.MeshBasicMaterial({ color: glowHex });
+    const shared = this.doombotMaterials(variant);
+    const steelMat = shared.steelMat;
+    const darkJointMat = shared.darkJointMat;
+    const emeraldMat = shared.emeraldMat;
+    const glowHex = shared.glowHex;
+    const eyeMat = shared.eyeMat;
 
     const hips = new THREE.Group();
     hips.position.y = 1.04;
@@ -1968,11 +1996,11 @@ class CharacterBuilder {
 
     this.addOutlined(hips, SculptGeo.cartoonLoft([
       { y: -0.10, rx: 0.16 * sc, rz: 0.13 * sc },
-      { y: 0.12,  rx: 0.20 * sc, rz: 0.15 * sc }
+      { y: 0.24,  rx: 0.20 * sc, rz: 0.15 * sc }
     ], 8), darkJointMat, 0.011);
 
     this.addOutlined(chest, SculptGeo.cartoonLoft([
-      { y: -0.12, rx: 0.19 * sc, rz: 0.14 * sc },
+      { y: -0.22, rx: 0.19 * sc, rz: 0.14 * sc },
       { y: 0.22,  rx: 0.29 * sc, rz: 0.19 * sc },
       { y: 0.42,  rx: 0.31 * sc, rz: 0.18 * sc }
     ], 8), steelMat, 0.012);
