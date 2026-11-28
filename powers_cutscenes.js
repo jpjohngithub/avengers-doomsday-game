@@ -1631,7 +1631,7 @@
     this.miniBosses = [];
 
     const specs = [
-      { id: 'enforcer', name: 'EXECUTOR DOOM-PRIME', zone: 'Fase 1 // Bastião do Rio Latver', pos: new THREE.Vector3(0, 0, -45), hp: 5200, posture: 540, color: 0x10b981, colorStr: '#10b981', speed: 12.2, dmg: 48, phaseTag: 'FASE 1 // GUARDIÃO DO RIO', sealBoss: false },
+      { id: 'enforcer', name: 'EXECUTOR DOOM-PRIME', zone: 'Fase 1 // Bastião do Rio Latver', pos: new THREE.Vector3(0, 0, -75), hp: 5200, posture: 540, color: 0x10b981, colorStr: '#10b981', speed: 12.2, dmg: 48, phaseTag: 'FASE 1 // GUARDIÃO DO RIO', sealBoss: false },
       { id: 'archmage', name: 'BARÃO MORDO', zone: 'Fase 2 // Círculo Ritual Carmesim', pos: new THREE.Vector3(-330, this.world.getGroundHeight(-330, 30), 30), hp: 5800, posture: 600, color: 0xa855f7, colorStr: '#c084fc', speed: 12.6, dmg: 52, phaseTag: 'FASE 2 // SELO ARCANO (1/3)', sealBoss: true },
       { id: 'sentinel', name: 'SENTINELA CLÁSSICO MK-I', zone: 'Fase 3 // Plataforma Ômega Trask', pos: new THREE.Vector3(330, this.world.getGroundHeight(330, 30), 30), hp: 7200, posture: 780, color: 0xc084fc, colorStr: '#f97316', speed: 9.8, dmg: 58, phaseTag: 'FASE 3 // SELO ÔMEGA (2/3)', sealBoss: true },
       { id: 'destroyer', name: 'O DESTRUIDOR IMPERIAL', zone: 'Fase 4 // Coliseu Rúnico da Tundra', pos: new THREE.Vector3(0, this.world.getGroundHeight(0, -295), -295), hp: 6600, posture: 700, color: 0xf97316, colorStr: '#38bdf8', speed: 11.4, dmg: 58, phaseTag: 'FASE 4 // SELO BOREAL (3/3)', sealBoss: true }

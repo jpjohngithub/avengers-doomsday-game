@@ -281,8 +281,8 @@ class DoomsdayGame {
       [-7, 0, 132, 'vanguard'], [7, 0, 128, 'arcane'],
       [-9, 0, 96, 'sniper'],    [9, 0, 92, 'bruiser'],
       [-7, 0, 36, 'vanguard'],  [7, 0, 32, 'arcane'],
-      [-8, 0, -18, 'sniper'],   [8, 0, -22, 'bruiser'],
-      [-6, 0, -68, 'vanguard'], [6, 0, -72, 'arcane'],
+      [-26, 0, -15, 'sniper'],  [26, 0, -15, 'bruiser'],
+      [-34, 0, -75, 'vanguard'], [34, 0, -75, 'arcane'],
       // Fase 2: Floresta Negra (Oeste)
       [-195, 0, 26, 'arcane'],  [-235, 0, 36, 'sniper'],
       [-285, 0, 18, 'bruiser'], [-315, 0, 52, 'vanguard'],

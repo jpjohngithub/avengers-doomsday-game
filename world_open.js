@@ -46,7 +46,7 @@
       }
     }
     // Exclude Boss Arenas across map
-    if (Math.hypot(x, z + 45) < 26 + padRadius) return false;
+    if (Math.hypot(x, z + 75) < 30 + padRadius) return false;
     if (Math.hypot(x + 330, z - 30) < 46 + padRadius) return false;
     if (Math.hypot(x - 330, z - 30) < 54 + padRadius) return false;
     if (Math.hypot(x, z + 295) < 48 + padRadius) return false;
@@ -126,7 +126,7 @@
     // Five Monumental Region Border Archways
     this._buildBorderArch(-145, 30, 0x374151, 0xa855f7, { r: 0.72, g: 0.35, b: 1.0 }, true);
     this._buildBorderArch(145, 30, 0x334155, 0xf97316, { r: 1.0, g: 0.55, b: 0.18 }, true);
-    this._buildBorderArch(0, -82, 0x1e293b, 0x10b981, { r: 0.18, g: 0.95, b: 0.58 }, false);
+    this._buildBorderArch(0, -155, 0x1e293b, 0x10b981, { r: 0.18, g: 0.95, b: 0.58 }, false);
     this._buildBorderArch(-320, 490, 0x115e59, 0x2dd4bf, { r: 0.2, g: 0.9, b: 0.8 }, true);
     this._buildBorderArch(320, 490, 0x78350f, 0xfacc15, { r: 1.0, g: 0.85, b: 0.25 }, true);
 
@@ -543,20 +543,22 @@
       return gy;
     };
 
-    // 1. Bastião do Executor (Portão Norte: 0, 0, -45)
-    const y1 = addArenaFloor(0, -45, 16, 0x10b981);
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
-      const px = Math.cos(a) * 15.5, pz = -45 + Math.sin(a) * 15.5;
-      const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.35, 11, 6), stoneMat);
-      pil.position.set(px, y1 + 5.5, pz);
-      pil.add(CustomShaders.createInkOutlineMesh(pil.geometry, 0.05, 0x090b15));
-      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.75, 0), new THREE.MeshBasicMaterial({ color: 0x34d399 }));
-      orb.position.set(px, y1 + 11.8, pz);
+    // 1. Bastião do Executor (Guardião do Rio Latver: 0, 0, -75)
+    // 4 Pilares monumentais flanqueando a avenida com folga total (px = ±22, pz = -75 ± 14), mantendo a rodovia 100% limpa e fluida
+    const y1 = this.getGroundHeight(0, -75);
+    const pilCoords = [
+      [-22, y1 + 5.5, -61], [22, y1 + 5.5, -61],
+      [-22, y1 + 5.5, -89], [22, y1 + 5.5, -89]
+    ];
+    pilCoords.forEach(([px, py, pz]) => {
+      const pil = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.45, 11, 8), stoneMat);
+      pil.position.set(px, py, pz);
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.85, 0), new THREE.MeshBasicMaterial({ color: 0x34d399 }));
+      orb.position.set(px, py + 6.2, pz);
       this.scene.add(pil, orb);
-      if (this.addCollider) this.addCollider(px, pz, 2.8, 2.8, 12, y1);
-      this.swingAnchors.push(new THREE.Vector3(px, y1 + 13, pz));
-    }
+      if (this.addCollider) this.addCollider(px, pz, 3.2, 3.2, 12, y1);
+      this.swingAnchors.push(new THREE.Vector3(px, py + 7.5, pz));
+    });
 
     // 2. Círculo Ritual Carmesim do Barão Mordo (-330, y, 30)
     const y2 = addArenaFloor(-330, 30, 18, 0xc084fc);
