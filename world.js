@@ -1231,6 +1231,33 @@ class LatveriaWorld {
     this.scene.add(this.ambientMotes);
   }
 
+  
+  dispose() {
+    const toRemove = [];
+    for (let i = 0; i < this.scene.children.length; i++) {
+      const child = this.scene.children[i];
+      if (child.isCamera) continue;
+      if (child.userData && child.userData.isPlayer) continue;
+      toRemove.push(child);
+    }
+    for (let i = 0; i < toRemove.length; i++) {
+      const obj = toRemove[i];
+      this.scene.remove(obj);
+      obj.traverse((c) => {
+        if (c.geometry) c.geometry.dispose();
+        if (c.material) {
+          if (Array.isArray(c.material)) c.material.forEach((m) => m.dispose && m.dispose());
+          else if (c.material.dispose) c.material.dispose();
+        }
+      });
+    }
+    this.buildingBoxes = [];
+    this.colliderGrid.clear();
+    this.swingAnchors = [];
+    this.brazierLights = [];
+    this.animatedObjects = [];
+  }
+
   update(delta, time) {
     this.animatedObjects.forEach((obj) => {
       if (obj.type === 'spin') {

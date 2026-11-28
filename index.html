@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800;1,900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=35">
+  <link rel="stylesheet" href="style.css?v=36">
 
   <!-- Three.js r128 + Stylized Post-Processing Pipeline -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -44,7 +44,59 @@
         </div>
       </header>
 
-      <aside class="hero-kit-panel">
+      
+      <!-- MIDDLE ROW: MAP SELECTION (LEFT) & HERO INSPECTOR (RIGHT) -->
+      <div class="menu-middle-row">
+        <div id="map-selection-hub" class="map-selection-hub interactive">
+          <div class="map-selection-header">
+            <span class="map-selection-tag">INCURSÃO TÁTICA</span>
+            <span class="map-selection-title">SELEÇÃO DE MAPA</span>
+          </div>
+          <div class="map-cards-strip">
+            <div class="map-card active" data-map-id="map_v2" tabindex="0" role="button">
+              <div class="map-card-badge-row">
+                <span class="map-badge v2">BATTLEWORLD 2.0</span>
+                <span class="map-badge-sub">EXPANDIDO & VIVO</span>
+              </div>
+              <div class="map-card-info">
+                <div class="map-card-headline">
+                  <strong>BATTLEWORLD: LATVÉRIA 2.0</strong>
+                  <span class="map-status-pill">MAPA ATIVO</span>
+                </div>
+                <p class="map-card-desc">Mundo aberto monumental com 6 biomas orgânicos, santuários floridos, floresta ancestral densa, baía naval e a cidadela colossal de Doomsday.</p>
+                <div class="map-tags">
+                  <span class="map-tag-item">🌿 Flora AAA Densa</span>
+                  <span class="map-tag-item">🏛️ Santuário Celestial</span>
+                  <span class="map-tag-item">🌲 Bosque Ancestral</span>
+                  <span class="map-tag-item">⚓ Doca de Ferro</span>
+                  <span class="map-tag-item">⚡ Fenda Cósmica</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="map-card" data-map-id="map_classic" tabindex="0" role="button">
+              <div class="map-card-badge-row">
+                <span class="map-badge classic">LATVÉRIA 1.0</span>
+                <span class="map-badge-sub">CLÁSSICO</span>
+              </div>
+              <div class="map-card-info">
+                <div class="map-card-headline">
+                  <strong>LATVÉRIA CLÁSSICA</strong>
+                  <span class="map-status-pill">SELECIONAR</span>
+                </div>
+                <p class="map-card-desc">A incursão clássica original: vila de Doomstadt, ponte imperial de pedra, arcologia e o castelo histórico de Victor Von Doom.</p>
+                <div class="map-tags">
+                  <span class="map-tag-item">🏰 Castelo Histórico</span>
+                  <span class="map-tag-item">🏘️ Vila Doomstadt</span>
+                  <span class="map-tag-item">🌉 Ponte Imperial</span>
+                  <span class="map-tag-item">⚔️ Combate Retrô</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="hero-kit-panel">
         <div class="hero-header-badge">
           <span id="sel-hero-class" class="class-tag">ACROBATA</span>
           <span class="drag-hint">ARRASTE PARA GIRAR</span>
@@ -83,11 +135,16 @@
           </div>
         </div>
       </aside>
+      </div>
 
       <footer class="menu-footer">
         <div id="hero-roster-list" class="roster-strip interactive"></div>
 
         <div class="launch-group">
+          <div class="active-map-badge-wrap">
+            <span class="active-map-lbl">MAPA ATIVO:</span>
+            <span id="active-map-display" class="active-map-val">BATTLEWORLD 2.0</span>
+          </div>
           <div class="controls-strip">
             <span>WASD Mover</span>
             <span>ESPAÇO 2x Pular/Voar</span>
@@ -314,22 +371,23 @@
     </div>
   </div>
 
-  <script src="shaders.js?v=35"></script>
-  <script src="shaders_expansion.js?v=35"></script>
-  <script src="vfx_engine.js?v=35"></script>
-  <script src="world.js?v=35"></script>
-  <script src="world_open.js?v=35"></script>
-  <script src="characters.js?v=35"></script>
-  <script src="heroes_expansion.js?v=35"></script>
-  <script src="characters_v2.js?v=35"></script>
-  <script src="audio.js?v=35"></script>
-  <script src="game.js?v=35"></script>
-  <script src="game_openworld.js?v=35"></script>
-  <script src="powers_cutscenes.js?v=35"></script>
-  <script src="vfx_pro.js?v=35"></script>
-  <script src="models_anim_vfx_v5.js?v=35"></script>
-  <script src="integration_v6.js?v=35"></script>
-  <script src="rpg_expansion_v7.js?v=35"></script>
-<script src="hero_skills_v8.js?v=35"></script>
+  <script src="shaders.js?v=36"></script>
+  <script src="shaders_expansion.js?v=36"></script>
+  <script src="vfx_engine.js?v=36"></script>
+  <script src="world.js?v=36"></script>
+  <script src="world_open.js?v=36"></script>
+  <script src="world_v2.js?v=36"></script>
+  <script src="characters.js?v=36"></script>
+  <script src="heroes_expansion.js?v=36"></script>
+  <script src="characters_v2.js?v=36"></script>
+  <script src="audio.js?v=36"></script>
+  <script src="game.js?v=36"></script>
+  <script src="game_openworld.js?v=36"></script>
+  <script src="powers_cutscenes.js?v=36"></script>
+  <script src="vfx_pro.js?v=36"></script>
+  <script src="models_anim_vfx_v5.js?v=36"></script>
+  <script src="integration_v6.js?v=36"></script>
+  <script src="rpg_expansion_v7.js?v=36"></script>
+<script src="hero_skills_v8.js?v=36"></script>
 </body>
 </html>

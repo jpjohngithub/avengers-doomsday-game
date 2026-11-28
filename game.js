@@ -162,7 +162,8 @@ class DoomsdayGame {
     }
 
     this.vfx = typeof VFXEngine !== 'undefined' ? new VFXEngine(this.scene) : null;
-    this.world = new LatveriaWorld(this.scene);
+    this.selectedMapId = (typeof localStorage !== 'undefined' && localStorage.getItem('avengers_selected_map')) || 'map_v2';
+    this.loadWorld(this.selectedMapId);
     this.initDoctorDoom();
     this.spawnDoombots();
   }
@@ -562,6 +563,7 @@ class DoomsdayGame {
     };
 
     document.getElementById('mute-toggle-btn').addEventListener('click', toggleMuteUI);
+    this.setupMapSelector();
     document.getElementById('start-game-btn').addEventListener('click', () => this.startGame());
     document.getElementById('resume-btn').addEventListener('click', () => this.togglePause(false));
     document.getElementById('pause-restart-btn').addEventListener('click', () => this.startGame());
@@ -570,6 +572,68 @@ class DoomsdayGame {
     document.getElementById('menu-btn').addEventListener('click', () => this.returnToMainMenu());
 
     this.updateMenuInspector(HEROES_DATA[this.selectedHeroId]);
+  }
+
+  
+  loadWorld(mapId) {
+    if (this.world && typeof this.world.dispose === 'function') {
+      this.world.dispose();
+    }
+    this.selectedMapId = mapId || 'map_v2';
+    if (this.selectedMapId === 'map_v2' && typeof LatveriaWorldV2 !== 'undefined') {
+      this.world = new LatveriaWorldV2(this.scene);
+    } else {
+      this.world = new LatveriaWorld(this.scene);
+    }
+  }
+
+  setupMapSelector() {
+    this.selectedMapId = (typeof localStorage !== 'undefined' && localStorage.getItem('avengers_selected_map')) || 'map_v2';
+    this.applyMapSelectionUI(this.selectedMapId);
+
+    const cards = document.querySelectorAll('.map-card');
+    cards.forEach((card) => {
+      card.addEventListener('click', () => {
+        const mid = card.dataset.mapId;
+        if (mid === this.selectedMapId) return;
+        window.soundSystem.init();
+        window.soundSystem.playUISelect();
+        this.selectMap(mid);
+      });
+    });
+  }
+
+  applyMapSelectionUI(mapId) {
+    this.selectedMapId = mapId;
+    document.querySelectorAll('.map-card').forEach((card) => {
+      const isCur = card.dataset.mapId === mapId;
+      card.classList.toggle('active', isCur);
+      const pill = card.querySelector('.map-status-pill');
+      if (pill) pill.textContent = isCur ? 'MAPA ATIVO' : 'SELECIONAR';
+    });
+    const disp = document.getElementById('active-map-display');
+    if (disp) {
+      disp.textContent = mapId === 'map_v2' ? 'BATTLEWORLD 2.0' : 'LATVÉRIA CLÁSSICA';
+      disp.style.color = mapId === 'map_v2' ? '#34d399' : '#fbbf24';
+    }
+  }
+
+  selectMap(mapId) {
+    this.applyMapSelectionUI(mapId);
+    try {
+      localStorage.setItem('avengers_selected_map', mapId);
+    } catch (_) {}
+
+    // Cleanly switch world in scene
+    this.loadWorld(mapId);
+
+    // Refresh hero on showcase overlook
+    if (this.showcaseHero) {
+      this.updateShowcaseHero(this.selectedHeroId);
+    }
+    // Re-initialize Doom & Doombots for new map
+    this.initDoctorDoom();
+    this.spawnDoombots();
   }
 
   updateMenuInspector(hero) {

@@ -1202,3 +1202,205 @@ html, body {
 .rpg-skill-head small { font-size: 10px; color: #facc15; font-weight: 800; }
 .rpg-skill-item p { font-size: 11.5px; color: #cbd5e1; line-height: 1.35; }
 .ow-zone-btn.act2 { border-left: 3px solid #facc15; }
+
+
+/* =====================================================
+   MAP SELECTION HUB (BATTLEWORLD 2.0 vs CLÁSSICO)
+   ===================================================== */
+.menu-middle-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin: auto 0;
+  pointer-events: none;
+}
+
+.map-selection-hub {
+  pointer-events: auto;
+  align-self: center;
+  width: min(360px, 30vw);
+  padding: 16px 18px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-left: 4px solid #10b981;
+  box-shadow: 6px 6px 0 rgba(7, 10, 20, 0.82);
+  backdrop-filter: blur(10px);
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.map-selection-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  padding-bottom: 8px;
+}
+
+.map-selection-tag {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: #fbbf24;
+}
+
+.map-selection-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #ffffff;
+}
+
+.map-cards-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.map-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-left: 3px solid #64748b;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+}
+
+.map-card:hover {
+  background: rgba(26, 38, 66, 0.9);
+  border-color: rgba(255, 255, 255, 0.35);
+  transform: translateX(4px);
+}
+
+.map-card.active {
+  background: rgba(16, 44, 48, 0.92);
+  border-color: #34d399;
+  border-left: 4px solid #34d399;
+  box-shadow: 0 0 18px rgba(52, 211, 153, 0.28), inset 0 0 12px rgba(52, 211, 153, 0.1);
+  transform: translateX(6px);
+}
+
+.map-card[data-map-id="map_classic"].active {
+  background: rgba(40, 30, 20, 0.92);
+  border-color: #fbbf24;
+  border-left: 4px solid #fbbf24;
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.28), inset 0 0 12px rgba(251, 191, 36, 0.1);
+}
+
+.map-card-badge-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.map-badge {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  padding: 2px 7px;
+  border-radius: 2px;
+}
+
+.map-badge.v2 {
+  background: #059669;
+  color: #ffffff;
+}
+
+.map-badge.classic {
+  background: #475569;
+  color: #f1f5f9;
+}
+
+.map-badge-sub {
+  font-size: 10px;
+  font-weight: 700;
+  color: #94a3b8;
+  letter-spacing: 0.1em;
+}
+
+.map-card-headline {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.map-card-headline strong {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+}
+
+.map-status-pill {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  padding: 2px 6px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #cbd5e1;
+  border-radius: 2px;
+}
+
+.map-card.active .map-status-pill {
+  background: #10b981;
+  color: #070a14;
+}
+
+.map-card[data-map-id="map_classic"].active .map-status-pill {
+  background: #fbbf24;
+  color: #070a14;
+}
+
+.map-card-desc {
+  font-size: 11px;
+  line-height: 1.35;
+  color: #94a3b8;
+  margin: 2px 0 4px 0;
+}
+
+.map-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.map-tag-item {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 2px 5px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #cbd5e1;
+  border-radius: 2px;
+}
+
+.active-map-badge-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #94a3b8;
+  padding: 3px 8px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-left: 3px solid #34d399;
+}
+
+.active-map-val {
+  color: #34d399;
+}
