@@ -857,7 +857,7 @@ class LatveriaWorldV2 {
 
     // Tactical Command Tents
     [-14, 14].forEach((tx) => {
-      const tentGeo = new THREE.PrismGeometry ? new THREE.BoxGeometry(10, 6, 12) : new THREE.BoxGeometry(10, 6, 12);
+      const tentGeo = new THREE.BoxGeometry(10, 6, 12);
       const tent = new THREE.Mesh(tentGeo, camoMat);
       tent.position.set(tx, 3.0, 0);
       g.add(tent);
