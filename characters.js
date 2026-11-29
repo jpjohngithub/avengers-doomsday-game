@@ -229,15 +229,12 @@ class ClothSim {
 // CLEAN CARTOON LOW-POLY GEOMETRY BUILDER (CENTERED FRONT UV AT U=0.5, +Z)
 // ============================================================================
 class SculptGeo {
-  static cartoonLoft(profiles, radialSegs = 8) {
+  static cartoonLoft(profiles, radialSegs = 22) {
     const geo = new THREE.BufferGeometry();
     const rings = profiles.length;
     const positions = [];
     const uvs = [];
     const indices = [];
-
-    // Low-poly faceted radial segments (default 8 for clean comic facets)
-    const segs = Math.min(Math.max(radialSegs || 8, 4), 10);
 
     for (let r = 0; r < rings; r++) {
       const p = profiles[r];
@@ -250,8 +247,8 @@ class SculptGeo {
       const backFlat = p.backFlat || 0;
       const v = rings > 1 ? r / (rings - 1) : 0;
 
-      for (let s = 0; s <= segs; s++) {
-        const u = s / segs;
+      for (let s = 0; s <= radialSegs; s++) {
+        const u = s / radialSegs;
         // Map u=0.5 directly to +Z (front face), u=0 and u=1 to -Z (back seam)
         const theta = (u - 0.5) * Math.PI * 2 + Math.PI * 0.5;
         const cosT = Math.cos(theta);
@@ -291,9 +288,9 @@ class SculptGeo {
       }
     }
 
-    const cols = segs + 1;
+    const cols = radialSegs + 1;
     for (let r = 0; r < rings - 1; r++) {
-      for (let s = 0; s < segs; s++) {
+      for (let s = 0; s < radialSegs; s++) {
         const a = r * cols + s;
         const b = a + 1;
         const c = (r + 1) * cols + s;
@@ -310,22 +307,21 @@ class SculptGeo {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
     geo.setIndex(indices);
-    const nonIdx = geo.toNonIndexed();
-    nonIdx.computeVertexNormals();
-    return nonIdx;
+    geo.computeVertexNormals();
+    return geo;
   }
 
   static heroHead(scale = 1.0, opts = {}) {
     const chiseled = opts.chiseled !== undefined ? opts.chiseled : 1.0;
     return this.cartoonLoft([
-      { y: -0.19 * scale, rx: 0.082 * scale, rz: 0.100 * scale, oz: 0.035 * scale, jawChisel: 0.32 * chiseled, frontFlat: 0.14 },
-      { y: -0.11 * scale, rx: 0.128 * scale, rz: 0.142 * scale, oz: 0.022 * scale, jawChisel: 0.24 * chiseled, frontFlat: 0.16 },
-      { y: -0.02 * scale, rx: 0.152 * scale, rz: 0.165 * scale, oz: 0.010 * scale, jawChisel: 0.10 * chiseled, frontFlat: 0.12 },
-      { y: 0.06 * scale,  rx: 0.168 * scale, rz: 0.178 * scale, oz: 0.004 * scale, browRidge: 0.022 * chiseled, frontFlat: 0.10 },
-      { y: 0.14 * scale,  rx: 0.170 * scale, rz: 0.182 * scale, oz: -0.005 * scale, frontFlat: 0.08 },
-      { y: 0.22 * scale,  rx: 0.142 * scale, rz: 0.155 * scale, oz: -0.012 * scale },
-      { y: 0.27 * scale,  rx: 0.065 * scale, rz: 0.075 * scale, oz: -0.015 * scale }
-    ], 8);
+      { y: -0.185 * scale, rx: 0.088 * scale, rz: 0.105 * scale, oz: 0.032 * scale, jawChisel: 0.28 * chiseled, frontFlat: 0.10 },
+      { y: -0.115 * scale, rx: 0.132 * scale, rz: 0.148 * scale, oz: 0.020 * scale, jawChisel: 0.20 * chiseled, frontFlat: 0.12 },
+      { y: -0.025 * scale, rx: 0.158 * scale, rz: 0.172 * scale, oz: 0.008 * scale, jawChisel: 0.08 * chiseled, frontFlat: 0.10 },
+      { y: 0.055 * scale,  rx: 0.172 * scale, rz: 0.184 * scale, oz: 0.002 * scale, browRidge: 0.016 * chiseled, frontFlat: 0.08 },
+      { y: 0.135 * scale,  rx: 0.176 * scale, rz: 0.188 * scale, oz: -0.006 * scale, frontFlat: 0.06 },
+      { y: 0.215 * scale,  rx: 0.148 * scale, rz: 0.162 * scale, oz: -0.014 * scale },
+      { y: 0.265 * scale,  rx: 0.072 * scale, rz: 0.084 * scale, oz: -0.016 * scale }
+    ], 22);
   }
 
   static muscleLimb(len, rTop, rMid, rBot, opts = {}) {
@@ -338,7 +334,7 @@ class SculptGeo {
         { y: -len * 0.48,  rx: rTop * 1.02, rz: rTop * 1.06, pecShelf: 0.014 },
         { y: -len * 0.78,  rx: rMid * 0.98, rz: rMid * 0.96 },
         { y: -len,         rx: rMid * 0.90, rz: rMid * 0.88 }
-      ], 6);
+      ], 16);
     }
     if (!isUpper && !isLeg) {
       const flare = opts.gauntlet ? 1.18 : 1.0;
@@ -347,7 +343,7 @@ class SculptGeo {
         { y: -len * 0.28,  rx: rMid * 1.10, rz: rMid * 1.08, pecShelf: 0.008 },
         { y: -len * 0.68,  rx: rBot * 1.04 * flare, rz: rBot * 1.02 * flare },
         { y: -len,         rx: rBot * 0.95 * flare, rz: rBot * 0.90 * flare }
-      ], 6);
+      ], 16);
     }
     if (isUpper && isLeg) {
       return this.cartoonLoft([
@@ -355,14 +351,14 @@ class SculptGeo {
         { y: -len * 0.30,  rx: rTop * 1.10, rz: rTop * 1.14, pecShelf: 0.016, ox: 0, oz: 0.008 },
         { y: -len * 0.68,  rx: rMid * 1.04, rz: rMid * 1.05, pecShelf: 0.010 },
         { y: -len,         rx: rMid * 0.92, rz: rMid * 0.94 }
-      ], 8);
+      ], 16);
     }
     return this.cartoonLoft([
       { y: 0.025,        rx: rMid * 0.95, rz: rMid * 0.96 },
       { y: -len * 0.28,  rx: rMid * 1.06, rz: rMid * 1.05, calfCurve: 0.026 },
       { y: -len * 0.68,  rx: rBot * 1.08, rz: rBot * 1.06, calfCurve: 0.012 },
       { y: -len,         rx: rBot * 0.98, rz: rBot * 0.98 }
-    ], 8);
+    ], 16);
   }
 
   static limbSegment(upperLen = 0.4, rTop = 0.12, rBot = 0.08, radialSegs = 12) {
@@ -1271,7 +1267,6 @@ class CharacterBuilder {
   }
 
   static stylized(color, opts = {}) {
-    const flat = opts.flatShading !== undefined ? opts.flatShading : true;
     if (typeof CustomShaders !== 'undefined' && CustomShaders.createStylizedMaterial) {
       return CustomShaders.createStylizedMaterial({
         color,
@@ -1280,7 +1275,7 @@ class CharacterBuilder {
         rimColor: opts.rimColor !== undefined ? opts.rimColor : 0xffffff,
         rimStrength: opts.rimStrength !== undefined ? opts.rimStrength : 0.45,
         halftone: opts.halftone !== undefined ? opts.halftone : 0.05,
-        flatShading: flat,
+        flatShading: opts.flatShading !== undefined ? opts.flatShading : false,
         doubleSided: !!opts.doubleSided,
         emissive: opts.emissive || 0x000000,
         emissiveIntensity: opts.emissiveIntensity || 0,
@@ -1292,7 +1287,6 @@ class CharacterBuilder {
     const m = this.mat(color, opts.roughness || 0.44, opts.metalness || 0.2, opts.emissive || 0, opts.emissiveIntensity || 0);
     if (opts.map) m.map = opts.map;
     if (opts.doubleSided) m.side = THREE.DoubleSide;
-    m.flatShading = flat;
     return m;
   }
 
@@ -1335,13 +1329,13 @@ class CharacterBuilder {
       { y: -0.10, rx: 0.165 * sc, rz: 0.132 * sc, gluteCurve: 0.018 },
       { y: 0.01,  rx: 0.212 * sc, rz: 0.158 * sc, frontFlat: 0.10, gluteCurve: 0.028 },
       { y: 0.13,  rx: 0.194 * sc * wFem, rz: 0.146 * sc, frontFlat: 0.12 }
-    ], 8);
+    ], 20);
     this.addOutlined(hips, pelvisGeo, legMat, 0.011);
 
     const beltGeo = SculptGeo.cartoonLoft([
       { y: 0.088, rx: 0.208 * sc * wFem, rz: 0.156 * sc, frontFlat: 0.08 },
       { y: 0.162, rx: 0.212 * sc * wFem, rz: 0.160 * sc, frontFlat: 0.08 }
-    ], 8);
+    ], 18);
     this.addOutlined(hips, beltGeo, beltMat, 0.009);
 
     if (opts.beltBuckle !== false) {
@@ -1349,16 +1343,8 @@ class CharacterBuilder {
         SculptGeo.beveledShape([[-0.048 * sc, -0.032 * sc], [0.048 * sc, -0.032 * sc], [0.038 * sc, 0.032 * sc], [-0.038 * sc, 0.032 * sc]], 0.028, 0.006),
         accentMat
       );
-      buckle.position.set(0, 0.125, 0.156 * sc);
+      buckle.position.set(0, 0.125, 0.152 * sc);
       hips.add(buckle);
-
-      // Low-poly utility belt pouches
-      [-1, 1].forEach(side => {
-        const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.055 * sc, 0.075 * sc, 0.045 * sc), beltMat);
-        pouch.position.set(side * 0.165 * sc, 0.120, 0.135 * sc);
-        pouch.rotation.y = side * -0.25;
-        hips.add(pouch);
-      });
     }
 
     const torsoGeo = SculptGeo.cartoonLoft([
@@ -1367,37 +1353,8 @@ class CharacterBuilder {
       { y: 0.22,  rx: 0.292 * sc * wFem, rz: 0.172 * sc, frontFlat: 0.10, pecShelf: 0.038 * (opts.feminine ? 1.15 : 1.0), latV: 0.026, chestCrease: 0.020 },
       { y: 0.37,  rx: 0.326 * sc * wFem, rz: 0.178 * sc, frontFlat: 0.08, pecShelf: 0.022, latV: 0.018 },
       { y: 0.45,  rx: 0.148 * sc,        rz: 0.128 * sc }
-    ], 8);
+    ], 22);
     this.addOutlined(chest, torsoGeo, torsoMat, 0.012);
-
-    // 3D Faceted Heroic Pectoral & Abdominal Armor Plating (Chiseled V-Taper)
-    [-1, 1].forEach(side => {
-      // Pectoral Plate
-      const pecGeo = SculptGeo.beveledShape([
-        [0.012 * sc, 0.0],
-        [0.135 * sc, 0.015 * sc],
-        [0.125 * sc, 0.135 * sc],
-        [0.012 * sc, 0.115 * sc]
-      ], 0.024 * sc, 0.005);
-      const pecMesh = new THREE.Mesh(pecGeo, torsoMat);
-      pecMesh.position.set(side * 0.014 * sc, 0.235, 0.168 * sc);
-      if (side < 0) pecMesh.scale.x = -1;
-      chest.add(pecMesh);
-
-      // 3-Tier Abdominal Plating (6-pack)
-      for (let ab = 0; ab < 3; ab++) {
-        const abGeo = SculptGeo.beveledShape([
-          [0.008 * sc, 0.0],
-          [(0.065 - ab * 0.006) * sc, 0.0],
-          [(0.058 - ab * 0.006) * sc, 0.045 * sc],
-          [0.008 * sc, 0.045 * sc]
-        ], 0.016 * sc, 0.003);
-        const abMesh = new THREE.Mesh(abGeo, torsoMat);
-        abMesh.position.set(side * 0.010 * sc, 0.045 + (2 - ab) * 0.055, (0.162 - ab * 0.004) * sc);
-        if (side < 0) abMesh.scale.x = -1;
-        chest.add(abMesh);
-      }
-    });
 
     // Sculpted deltoid shoulder caps + dorsal scapula armor & spine plates
     [-1, 1].forEach(side => {
@@ -1405,7 +1362,7 @@ class CharacterBuilder {
         { y: -0.075 * sc, rx: 0.095 * sc, rz: 0.096 * sc },
         { y: 0.015 * sc,  rx: 0.118 * sc, rz: 0.112 * sc, pecShelf: 0.012 },
         { y: 0.075 * sc,  rx: 0.078 * sc, rz: 0.082 * sc }
-      ], 6);
+      ], 14);
       const delt = this.addOutlined(chest, deltGeo, torsoMat, 0.008);
       delt.position.set(side * 0.325 * sc * wFem, 0.365, 0);
       delt.rotation.z = side * -0.44;
@@ -1414,7 +1371,7 @@ class CharacterBuilder {
       { y: -0.08, rx: 0.048 * sc, rz: 0.034 * sc },
       { y: 0.16,  rx: 0.068 * sc, rz: 0.042 * sc },
       { y: 0.35,  rx: 0.076 * sc, rz: 0.040 * sc }
-    ], 6);
+    ], 10);
     const spine = this.addOutlined(chest, spineGeo, accentMat, 0.006);
     spine.position.set(0, 0.0, -0.155 * sc);
   }
@@ -1527,7 +1484,7 @@ class CharacterBuilder {
       const cuffGeo = SculptGeo.cartoonLoft([
         { y: -lowerLen * 0.55, rx: rMid * 1.12, rz: rMid * 1.08 },
         { y: -lowerLen * 0.96, rx: rBot * 1.16, rz: rBot * 1.12 }
-      ], 6);
+      ], 14);
       this.addOutlined(joint, cuffGeo, opts.cuffMat, outline * 0.65);
     }
 
@@ -1542,35 +1499,35 @@ class CharacterBuilder {
         { y: -0.035, rx: rBot * 1.16, rz: rBot * 1.48, oz: 0.048, jawChisel: 0.12 },
         { y: -0.095, rx: rBot * 1.18, rz: rBot * 1.82, oz: 0.078, jawChisel: 0.14 },
         { y: -0.118, rx: rBot * 1.12, rz: rBot * 1.76, oz: 0.075 }
-      ], 8);
+      ], 16);
       this.addOutlined(tip, bootGeo, lowerMat, outline * 0.85);
 
       const soleGeo = SculptGeo.cartoonLoft([
         { y: -0.105, rx: rBot * 1.19, rz: rBot * 1.86, oz: 0.078 },
         { y: -0.125, rx: rBot * 1.16, rz: rBot * 1.84, oz: 0.076 }
-      ], 8);
+      ], 14);
       tip.add(new THREE.Mesh(soleGeo, soleMat));
 
       const shinCuff = this.addOutlined(joint, SculptGeo.cartoonLoft([
         { y: -lowerLen * 0.42, rx: rMid * 1.13, rz: rMid * 1.12 },
         { y: -lowerLen * 0.56, rx: rMid * 1.18, rz: rMid * 1.18 }
-      ], 8), jointMat, outline * 0.55);
+      ], 12), jointMat, outline * 0.55);
       shinCuff.position.y = 0;
     } else if (!opts.noHand) {
       const handMat = opts.handMat || lowerMat;
-      // Sculpted low-poly cartoon palm + angled knuckles + opposable thumb
+      // Sculpted palm + 4 curled individual fingers + opposable thumb
       const palmGeo = SculptGeo.cartoonLoft([
         { y: 0.01,        rx: rBot * 1.04, rz: rBot * 0.84 },
         { y: -rBot * 0.9, rx: rBot * 1.16, rz: rBot * 0.90, frontFlat: 0.16, oz: 0.012 },
         { y: -rBot * 1.55, rx: rBot * 1.06, rz: rBot * 0.78, frontFlat: 0.14, oz: 0.020 }
-      ], 6);
+      ], 12);
       this.addOutlined(tip, palmGeo, handMat, outline * 0.6);
 
       const fingerBase = SculptGeo.cartoonLoft([
         { y: 0.0,         rx: rBot * 0.24, rz: rBot * 0.24 },
         { y: -rBot * 0.65, rx: rBot * 0.21, rz: rBot * 0.22, oz: 0.016 },
         { y: -rBot * 1.12, rx: rBot * 0.16, rz: rBot * 0.17, oz: 0.040 }
-      ], 5);
+      ], 7);
       for (let f = 0; f < 4; f++) {
         const finger = new THREE.Mesh(fingerBase, handMat);
         const fOffset = (f - 1.5) * rBot * 0.52;
@@ -1585,7 +1542,7 @@ class CharacterBuilder {
         { y: 0.0,         rx: rBot * 0.35, rz: rBot * 0.35 },
         { y: -rBot * 0.72, rx: rBot * 0.32, rz: rBot * 0.32 },
         { y: -rBot * 1.22, rx: rBot * 0.22, rz: rBot * 0.22 }
-      ], 5);
+      ], 8);
       const thumb = new THREE.Mesh(thumbGeo, handMat);
       thumb.position.set((opts.isRight ? -1 : 1) * rBot * 0.96, -rBot * 0.62, 0.038);
       thumb.rotation.set(-0.22, 0, (opts.isRight ? 0.38 : -0.38));
@@ -1600,29 +1557,19 @@ class CharacterBuilder {
     const redMat = this.stylized(0xdc2626, { metalness: 0.72, roughness: 0.24, rimColor: 0xfca5a5 });
     const whiteMat = this.stylized(0xf8fafc, { metalness: 0.70, roughness: 0.24, rimColor: 0xffffff });
     const blueMat = this.stylized(0x1d4ed8, { metalness: 0.76, roughness: 0.22, rimColor: 0x93c5fd });
-    const strapMat = this.stylized(0x78350f, { roughness: 0.75 });
 
-    // Low-poly faceted concentric rings (12 facets)
-    const r1 = this.addOutlined(g, new THREE.CylinderGeometry(0.46, 0.44, 0.042, 12), redMat, 0.011);
+    const r1 = this.addOutlined(g, new THREE.CylinderGeometry(0.46, 0.44, 0.042, 24), redMat, 0.011);
     r1.rotation.x = Math.PI / 2;
-    const r2 = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.35, 0.05, 12), whiteMat);
+    const r2 = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.35, 0.05, 24), whiteMat);
     r2.rotation.x = Math.PI / 2;
-    const r3 = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.25, 0.058, 12), redMat);
+    const r3 = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.25, 0.058, 24), redMat);
     r3.rotation.x = Math.PI / 2;
-    const center = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.066, 12), blueMat);
+    const center = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.066, 24), blueMat);
     center.rotation.x = Math.PI / 2;
     const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.095, 0), whiteMat);
     star.scale.set(1, 1, 0.35);
     star.position.z = 0.044;
     g.add(r2, r3, center, star);
-
-    // Rear leather forearm straps
-    [-0.08, 0.08].forEach(dy => {
-      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.025, 0.05), strapMat);
-      strap.position.set(0, dy, -0.035);
-      g.add(strap);
-    });
-
     return g;
   }
 
@@ -1633,7 +1580,6 @@ class CharacterBuilder {
     const goldMat = this.stylized(0xf59e0b, { roughness: 0.22, metalness: 0.88, rimColor: 0xfef08a });
     const runeMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
 
-    // Low-poly faceted hammer block (chamfered edges)
     this.addOutlined(mjolnir, new THREE.BoxGeometry(0.36, 0.25, 0.58), steelMat, 0.012);
     [-1, 1].forEach(side => {
       const cap = this.addOutlined(mjolnir, new THREE.CylinderGeometry(0.12, 0.17, 0.07, 8), steelMat, 0.01);
@@ -1644,17 +1590,10 @@ class CharacterBuilder {
       mjolnir.add(rune);
     });
 
-    const handle = this.addOutlined(mjolnir, new THREE.CylinderGeometry(0.036, 0.036, 0.58, 8), leatherMat, 0.008);
+    const handle = this.addOutlined(mjolnir, new THREE.CylinderGeometry(0.036, 0.036, 0.58, 10), leatherMat, 0.008);
     handle.position.y = -0.36;
-    const pommel = this.addOutlined(mjolnir, new THREE.CylinderGeometry(0.055, 0.042, 0.07, 8), goldMat, 0.008);
+    const pommel = this.addOutlined(mjolnir, new THREE.CylinderGeometry(0.055, 0.042, 0.07, 10), goldMat, 0.008);
     pommel.position.y = -0.66;
-
-    // Wrist loop strap
-    const strap = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.012, 4, 8), leatherMat);
-    strap.position.set(0, -0.74, 0);
-    strap.rotation.x = Math.PI / 2;
-    mjolnir.add(strap);
-
     return mjolnir;
   }
 
@@ -1664,8 +1603,7 @@ class CharacterBuilder {
       roughness,
       metalness,
       emissive,
-      emissiveIntensity,
-      flatShading: true
+      emissiveIntensity
     });
   }
 
