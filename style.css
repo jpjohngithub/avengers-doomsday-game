@@ -1258,7 +1258,7 @@ iframe[title*="Netlify"],
    ===================================================== */
 .menu-middle-row {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
   width: 100%;
   margin: auto 0;
@@ -1266,6 +1266,7 @@ iframe[title*="Netlify"],
 }
 
 .map-selection-hub {
+  display: none;
   pointer-events: auto;
   align-self: center;
   width: min(340px, 28vw);

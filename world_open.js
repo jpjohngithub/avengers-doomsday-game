@@ -216,46 +216,141 @@
   };
 
   LatveriaWorld.prototype._buildBorderArch = function (gx, gz, stoneHex, glowHex, lightRgb, rotatedZ = true) {
-    const stoneMat = this.mat(stoneHex, { map: ProceduralTextures.createGothicStoneTexture(), roughness: 0.72 });
+    const stoneMat = this.mat(stoneHex, { map: ProceduralTextures.createGothicStoneTexture(), mapScale: [1.2, 2.4], roughness: 0.72, flatShading: true, rimColor: 0x94a3b8, rimStrength: 0.12 });
+    const blockMat = this.mat(0x64748b, { map: ProceduralTextures.createGothicStoneTexture(), mapScale: [1, 1], roughness: 0.86, flatShading: true });
     const trimMat = this.mat(0x1f2937, { metalness: 0.75, roughness: 0.30 });
-    const roofMat = this.mat(0x1e293b, { roughness: 0.55 });
+    const roofMat = this.mat(0x0f172a, { roughness: 0.55, metalness: 0.35 });
     const glowMat = new THREE.MeshBasicMaterial({ color: glowHex });
     const gy = this.getGroundHeight(gx, gz);
     const grp = new THREE.Group();
     grp.position.set(gx, gy, gz);
     if (!rotatedZ) grp.rotation.y = Math.PI / 2;
 
-    [-1, 1].forEach(side => {
-      const basePlinth = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.0, 2.2, 8), trimMat);
-      basePlinth.position.set(0, 1.1, side * 10.2);
-      const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.35, 16.5, 8), stoneMat);
-      tower.position.set(0, 9.4, side * 10.2);
-      tower.castShadow = true;
-      tower.add(CustomShaders.createInkOutlineMesh(tower.geometry, 0.05, 0x090b15));
-      const spire = new THREE.Mesh(new THREE.ConeGeometry(2.6, 5.2, 8), roofMat);
-      spire.position.set(0, 20.2, side * 10.2);
-      const collar = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.22, 6, 12), glowMat);
+    const outline = (geo, w = 0.05) => CustomShaders.createInkOutlineMesh(geo, w, 0x090b15);
+
+    // Helpers: every tower is built from stacked stone courses (alvenaria em blocos)
+    // instead of one smooth cylinder, with buttresses, cornices and a pointed spire.
+    const buildTower = (sz) => {
+      const tower = new THREE.Group();
+      tower.position.z = sz;
+
+      // Octagonal plinth with two chamfered steps
+      const stepBase = new THREE.Mesh(new THREE.CylinderGeometry(3.35, 3.75, 0.9, 8), blockMat);
+      stepBase.position.y = 0.45;
+      stepBase.castShadow = true;
+      const stepTop = new THREE.Mesh(new THREE.CylinderGeometry(2.9, 3.25, 0.7, 8), stoneMat);
+      stepTop.position.y = 1.25;
+      stepTop.castShadow = true;
+      tower.add(stepBase, stepTop);
+
+      // Stacked masonry courses: alternate the offset for interlocked stone joints
+      const courseH = 1.35;
+      const courses = 11;
+      for (let c = 0; c < courses; c++) {
+        const y = 1.6 + c * courseH;
+        const r = 2.55 - c * 0.045;
+        const courseGeo = new THREE.CylinderGeometry(r * 0.96, r, courseH - 0.06, 8);
+        const course = new THREE.Mesh(courseGeo, c % 2 ? blockMat : stoneMat);
+        course.position.y = y + courseH * 0.5;
+        course.rotation.y = (c % 2) * (Math.PI / 8);
+        course.castShadow = true;
+        course.receiveShadow = true;
+        if (c === 0 || c === courses - 1) course.add(outline(courseGeo, 0.05));
+        tower.add(course);
+      }
+
+      // Four corner buttresses with sloped caps
+      for (let k = 0; k < 4; k++) {
+        const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
+        const bx = Math.cos(a) * 2.45;
+        const bz = Math.sin(a) * 2.45;
+        const buttress = new THREE.Mesh(new THREE.BoxGeometry(0.9, 12.4, 0.9), blockMat);
+        buttress.position.set(bx, 7.6, bz);
+        buttress.rotation.y = -a;
+        buttress.castShadow = true;
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.78, 1.3, 4), roofMat);
+        cap.position.set(bx, 14.4, bz);
+        cap.rotation.y = -a + Math.PI / 4;
+        tower.add(buttress, cap);
+      }
+
+      // Iron cornice + glowing collar band under the spire
+      const cornice = new THREE.Mesh(new THREE.CylinderGeometry(2.85, 2.45, 0.55, 8), trimMat);
+      cornice.position.y = 16.15;
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(2.3, 0.18, 6, 16), glowMat);
       collar.rotation.x = Math.PI / 2;
-      collar.position.set(0, 17.5, side * 10.2);
-      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.95, 0), glowMat);
-      orb.position.set(0, 23.4, side * 10.2);
-      grp.add(basePlinth, tower, spire, collar, orb);
+      collar.position.y = 16.55;
+      tower.add(cornice, collar);
 
-      const worldX = gx + (rotatedZ ? 0 : side * 10.2);
-      const worldZ = gz + (rotatedZ ? side * 10.2 : 0);
-      this.addCollider(worldX, worldZ, 4.8, 4.8, 20, gy);
-      this.swingAnchors.push(new THREE.Vector3(worldX, gy + 21.0, worldZ));
-    });
+      // Parapet crenellations
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        const merlon = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.95, 0.7), blockMat);
+        merlon.position.set(Math.cos(a) * 2.35, 16.85, Math.sin(a) * 2.35);
+        merlon.rotation.y = -a;
+        tower.add(merlon);
+      }
 
-    const archRing = new THREE.Mesh(new THREE.TorusGeometry(10.2, 1.45, 7, 16, Math.PI), stoneMat);
-    archRing.position.set(0, 12.2, 0);
-    archRing.rotation.y = Math.PI / 2;
-    archRing.add(CustomShaders.createInkOutlineMesh(archRing.geometry, 0.05, 0x090b15));
-    const keystone = new THREE.Mesh(new THREE.OctahedronGeometry(1.35, 0), glowMat);
-    keystone.position.set(0, 22.4, 0);
-    grp.add(archRing, keystone);
+      // Tall pointed slate spire with a finial and glowing orb
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(2.35, 6.4, 8), roofMat);
+      spire.position.y = 20.2;
+      spire.castShadow = true;
+      spire.add(outline(spire.geometry, 0.05));
+      const finial = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 1.3, 6), trimMat);
+      finial.position.y = 24.0;
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.85, 0), glowMat);
+      orb.position.y = 24.9;
+      tower.add(spire, finial, orb);
+      this.animatedObjects.push({ type: 'spin', mesh: orb, speed: 1.1 });
+
+      grp.add(tower);
+      const worldX = gx + (rotatedZ ? 0 : sz);
+      const worldZ = gz + (rotatedZ ? sz : 0);
+      this.addCollider(worldX, worldZ, 5.4, 5.4, 22, gy);
+      this.swingAnchors.push(new THREE.Vector3(worldX, gy + 22.5, worldZ));
+    };
+
+    [-10.2, 10.2].forEach(buildTower);
+
+    // Ogival stone arch built from individual wedge-voussoirs, not a plain torus.
+    const R = 10.2;
+    const arch = new THREE.Group();
+    const segs = 20;
+    for (let i = 0; i < segs; i++) {
+      const a0 = (i / segs) * Math.PI;
+      const a1 = ((i + 1) / segs) * Math.PI;
+      const am = (a0 + a1) * 0.5;
+      const wedgeGeo = new THREE.BoxGeometry(3.2, 1.9, 0.92);
+      const wedge = new THREE.Mesh(wedgeGeo, i % 2 ? blockMat : stoneMat);
+      wedge.position.set(0, 12.2 + Math.sin(am) * R, -Math.cos(am) * R);
+      wedge.rotation.x = -am + Math.PI / 2;
+      wedge.castShadow = true;
+      wedge.receiveShadow = true;
+      if (i === 0 || i === segs - 1 || i === segs / 2 - 1 || i === segs / 2) wedge.add(outline(wedgeGeo, 0.05));
+      arch.add(wedge);
+    }
+    // Inner archivolt trim following the same curve, dark iron with a glow line
+    const archTrimGeo = new THREE.TorusGeometry(R - 1.05, 0.14, 6, 32, Math.PI);
+    const archTrim = new THREE.Mesh(archTrimGeo, trimMat);
+    archTrim.position.set(0, 12.2, 0);
+    const archGlow = new THREE.Mesh(new THREE.TorusGeometry(R - 1.25, 0.08, 6, 32, Math.PI), glowMat);
+    archGlow.position.set(0, 12.2, 0);
+    arch.add(archTrim, archGlow);
+
+    // Sculpted keystone at the apex: a faceted gem set in an iron housing
+    const keyHousing = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.95, 2.6, 6), trimMat);
+    keyHousing.position.set(0, 22.4, 0);
+    keyHousing.rotation.z = Math.PI / 6;
+    const keystone = new THREE.Mesh(new THREE.OctahedronGeometry(1.3, 0), glowMat);
+    keystone.position.set(0, 22.5, 0);
+    keystone.add(outline(keystone.geometry, 0.05));
+    arch.add(keyHousing, keystone);
+    this.animatedObjects.push({ type: 'spin', mesh: keystone, speed: 1.6 });
+    arch.rotation.y = Math.PI / 2;
+    grp.add(arch);
+
     this.scene.add(grp);
-    this.brazierLights.push({ pos: new THREE.Vector3(gx, gy + 15, gz), r: lightRgb.r, g: lightRgb.g, b: lightRgb.b, range: 26.0 });
+    this.brazierLights.push({ pos: new THREE.Vector3(gx, gy + 18, gz), r: lightRgb.r, g: lightRgb.g, b: lightRgb.b, range: 30.0 });
   };
 
   // BIOME 2: FLORESTA NEGRA (WEST: center -330, 6, 30)

@@ -1531,13 +1531,13 @@ class CharacterBuilder {
         rim.add(inner);
         headGroup.add(rim);
       });
-      // Sculpted hexagonal back Waldo housing + 3-segment curved Iron-Spider Waldoes + front/back emblems
-      const pack = this.addOutlined(chest, new THREE.CylinderGeometry(0.16, 0.14, 0.09, 6), goldMat, 0.008);
+      // Sculpted aerodynamic hexagonal back Waldo housing + 3-segment curved Iron-Spider Waldoes + front/back emblems
+      const pack = this.addOutlined(chest, new THREE.CylinderGeometry(0.125, 0.105, 0.036, 6), goldMat, 0.005);
       pack.rotation.x = Math.PI / 2;
-      pack.position.set(0, 0.27, -0.190);
-      pack.add(new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.10, 6), cyanGlow));
+      pack.position.set(0, 0.27, -0.165);
+      pack.add(new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.040, 6), cyanGlow));
 
-      [0.24, -0.184].forEach((zPos, isBack) => {
+      [0.24, -0.162].forEach((zPos, isBack) => {
         const emblem = this.addOutlined(chest, new THREE.OctahedronGeometry(0.065, 0), goldMat, 0.005);
         emblem.scale.set(0.85, 1.35, 0.28);
         emblem.position.set(0, 0.25, zPos);
@@ -1552,14 +1552,14 @@ class CharacterBuilder {
       });
 
       const waldoConfigs = [
-        { x: -0.14, y: 0.36, rz: 0.68, rx: -0.26 },
-        { x:  0.14, y: 0.36, rz: -0.68, rx: -0.26 },
-        { x: -0.16, y: 0.18, rz: 1.08, rx: -0.16 },
-        { x:  0.16, y: 0.18, rz: -1.08, rx: -0.16 }
+        { x: -0.12, y: 0.34, rz: 0.65, rx: -0.28 },
+        { x:  0.12, y: 0.34, rz: -0.65, rx: -0.28 },
+        { x: -0.14, y: 0.20, rz: 1.05, rx: -0.16 },
+        { x:  0.14, y: 0.20, rz: -1.05, rx: -0.16 }
       ];
       waldoConfigs.forEach(wc => {
         const wRoot = new THREE.Group();
-        wRoot.position.set(wc.x, wc.y, -0.20);
+        wRoot.position.set(wc.x, wc.y, -0.170);
         wRoot.rotation.set(wc.rx, 0, wc.rz);
         const s1 = this.addOutlined(wRoot, new THREE.CylinderGeometry(0.036, 0.028, 0.56, 8), goldMat, 0.006);
         s1.position.y = 0.28;
@@ -2474,11 +2474,199 @@ class CharacterBuilder {
     }
 
     if (ud.skillTimer > 0) {
-      ud.skillTimer = Math.max(0, ud.skillTimer - dt * 2.4);
-      const sk = Math.sin(ud.skillTimer * Math.PI);
-      t.aLRx = -2.0 * sk; t.aLRz = -0.60 * sk;
-      t.aRRx = -2.0 * sk; t.aRRz = 0.60 * sk;
-      t.chRx = -0.15 * sk;
+      ud.skillTimer = Math.max(0, ud.skillTimer - dt * 2.2);
+      const skProg = 1.0 - ud.skillTimer; // 0.0 -> 1.0
+      const skHero = ud.activeSkillHero || hid;
+      const isUlt = !!ud.isUltimate;
+
+      if (skHero === 'spider_man') {
+        if (skProg < 0.35) {
+          const u = skProg / 0.35;
+          const crouch = Math.sin(u * Math.PI * 0.5);
+          t.hipY -= 0.30 * crouch;
+          t.spRx += 0.44 * crouch;
+          t.chRx += 0.22 * crouch;
+          t.lLJx += 0.95 * crouch;
+          t.lRJx += 0.85 * crouch;
+          t.aLRx = -0.65 * crouch; t.aLJx = -1.45 * crouch; t.aLRz = -0.35 * crouch;
+          t.aRRx = -0.65 * crouch; t.aRJx = -1.45 * crouch; t.aRRz = 0.35 * crouch;
+        } else if (skProg < 0.75) {
+          const u = (skProg - 0.35) / 0.40;
+          const spring = Math.sin(u * Math.PI);
+          t.hipY += 0.42 * spring;
+          t.spRx = THREE.MathUtils.lerp(0.44, -0.15, u);
+          t.aLRx = -1.95; t.aLRz = -0.22; t.aLJx = -0.10;
+          t.aRRx = -1.95; t.aRRz = 0.22;  t.aRJx = -0.10;
+          t.lLRx = -0.45 * spring; t.lLJx = 0.65 * spring;
+          t.lRRx = 0.35 * spring;  t.lRJx = 0.45 * spring;
+        } else {
+          const u = (skProg - 0.75) / 0.25;
+          const settle = 1.0 - u;
+          t.hipY -= 0.22 * settle;
+          t.spRx += 0.32 * settle;
+          t.lLJx += 0.75 * settle;
+          t.lRJx += 0.65 * settle;
+          t.aRRx = -0.85 * settle; t.aRJx = -0.95 * settle;
+          t.aLRx = 0.40 * settle;  t.aLJx = -0.35 * settle;
+        }
+      } else if (skHero === 'thor') {
+        if (isUlt) {
+          const u = Math.sin(skProg * Math.PI);
+          t.hipY += 0.75 * u;
+          t.chRx = -0.35 * u;
+          t.aLRx = -2.35 * u; t.aLRz = -0.75 * u;
+          t.aRRx = -2.65 * u; t.aRRz = 0.75 * u;
+          t.lLRx = 0.25 * u; t.lLJx = 0.35 * u;
+          t.lRRx = -0.15 * u; t.lRJx = 0.55 * u;
+        } else {
+          if (skProg < 0.42) {
+            const u = skProg / 0.42;
+            const wind = Math.sin(u * Math.PI * 0.5);
+            t.hipY -= 0.14 * wind;
+            t.spRx = -0.32 * wind; t.chRx = -0.28 * wind;
+            t.aRRx = -2.75 * wind; t.aRRz = 0.42 * wind; t.aRJx = -0.25 * wind;
+            t.aLRx = -0.85 * wind; t.aLJx = -1.25 * wind; t.aLRz = -0.35 * wind;
+          } else if (skProg < 0.75) {
+            const u = (skProg - 0.42) / 0.33;
+            t.hipY = THREE.MathUtils.lerp(-0.14, -0.38, u);
+            t.spRx = THREE.MathUtils.lerp(-0.32, 0.55, u);
+            t.chRx = THREE.MathUtils.lerp(-0.28, 0.35, u);
+            t.aRRx = THREE.MathUtils.lerp(-2.75, 0.78, u);
+            t.aRJx = -0.20;
+            t.aLRx = THREE.MathUtils.lerp(-0.85, 0.85, u);
+            t.lLJx += 0.85 * u; t.lRJx += 1.25 * u;
+          } else {
+            const u = (skProg - 0.75) / 0.25;
+            const rec = 1.0 - u;
+            t.hipY -= 0.38 * rec;
+            t.spRx += 0.40 * rec;
+            t.aRRx = 0.78 * rec;
+            t.lLJx += 0.85 * rec; t.lRJx += 1.25 * rec;
+          }
+        }
+      } else if (skHero === 'iron_man') {
+        if (skProg < 0.32) {
+          const u = skProg / 0.32;
+          t.hipY -= 0.12 * u;
+          t.lLRz = -0.28 * u; t.lRRz = 0.28 * u;
+          t.aLRx = -0.75 * u; t.aRRx = -0.75 * u;
+          t.aLRz = -0.45 * u; t.aRRz = 0.45 * u;
+          t.aLJx = -1.35 * u; t.aRJx = -1.35 * u;
+        } else if (skProg < 0.78) {
+          const u = (skProg - 0.32) / 0.46;
+          const kick = Math.sin(u * Math.PI);
+          t.chRx = -0.18;
+          t.spRx = 0.14 * kick;
+          t.aLRx = -1.75; t.aRRx = -1.75;
+          t.aLRz = -0.15; t.aRRz = 0.15;
+          t.aLJx = -0.05; t.aRJx = -0.05;
+          t.lLRz = -0.28; t.lRRz = 0.28;
+        } else {
+          const u = (skProg - 0.78) / 0.22;
+          const settle = 1.0 - u;
+          t.aLRx = -1.75 * settle; t.aRRx = -1.75 * settle;
+        }
+      } else if (skHero === 'captain_america') {
+        if (skProg < 0.45) {
+          const u = skProg / 0.45;
+          t.hipY -= 0.18 * u;
+          t.spRx = 0.42 * u;
+          t.aLRx = -1.55 * u; t.aLRz = -0.38 * u; t.aLJx = -1.35 * u;
+          t.aRRx = 0.45 * u;  t.aRJx = -1.40 * u;
+        } else if (skProg < 0.80) {
+          const u = (skProg - 0.45) / 0.35;
+          t.hipY = THREE.MathUtils.lerp(-0.18, 0.18, u);
+          t.spRx = THREE.MathUtils.lerp(0.42, -0.20, u);
+          t.aLRx = THREE.MathUtils.lerp(-1.55, -2.15, u);
+          t.aLRz = -0.65;
+          t.aRRx = THREE.MathUtils.lerp(0.45, -1.75, u);
+          t.aRJx = -0.25;
+        } else {
+          const u = (skProg - 0.80) / 0.20;
+          const rec = 1.0 - u;
+          t.aLRx = -2.15 * rec; t.aRRx = -1.75 * rec;
+        }
+      } else if (skHero === 'wolverine') {
+        if (skProg < 0.35) {
+          const u = skProg / 0.35;
+          t.hipY -= 0.28 * u;
+          t.spRx = 0.40 * u;
+          t.hdRx = -0.42 * u;
+          t.aLRx = -1.35 * u; t.aLRz = 0.55 * u; t.aLJx = -1.25 * u;
+          t.aRRx = -1.35 * u; t.aRRz = -0.55 * u; t.aRJx = -1.25 * u;
+        } else if (skProg < 0.72) {
+          const u = (skProg - 0.35) / 0.37;
+          t.hipY = THREE.MathUtils.lerp(-0.28, 0.08, u);
+          t.spRx = 0.44;
+          t.chRx = 0.25;
+          t.aLRx = -1.70; t.aLRz = -0.98; t.aLJx = -0.15;
+          t.aRRx = -1.70; t.aRRz = 0.98;  t.aRJx = -0.15;
+        } else {
+          const u = (skProg - 0.72) / 0.28;
+          const rec = 1.0 - u;
+          t.aLRx = -1.70 * rec; t.aLRz = -0.98 * rec;
+          t.aRRx = -1.70 * rec; t.aRRz = 0.98 * rec;
+        }
+      } else if (skHero === 'doctor_strange') {
+        const lev = Math.sin(skProg * Math.PI);
+        t.hipY += 0.38 * lev;
+        t.lLRx = 0.30 * lev; t.lLJx = 0.60 * lev;
+        t.lRRx = -0.15 * lev; t.lRJx = 0.45 * lev;
+        t.aLRx = -1.55 + Math.sin(skProg * 14) * 0.25;
+        t.aLRz = -0.65 - Math.cos(skProg * 14) * 0.35;
+        t.aRRx = -1.55 - Math.sin(skProg * 14) * 0.25;
+        t.aRRz = 0.65 + Math.cos(skProg * 14) * 0.35;
+        t.aLJx = -0.55; t.aRJx = -0.55;
+      } else if (skHero === 'scarlet_witch') {
+        const lev = Math.sin(skProg * Math.PI);
+        t.hipY += 0.42 * lev;
+        t.spRx = -0.22 * lev; t.chRx = -0.18 * lev;
+        if (skProg < 0.55) {
+          t.aLRx = -1.85 * lev; t.aLRz = -0.55 * lev;
+          t.aRRx = -1.85 * lev; t.aRRz = 0.55 * lev;
+        } else {
+          t.aLRx = -0.75 * lev; t.aLRz = -0.95 * lev;
+          t.aRRx = -0.75 * lev; t.aRRz = 0.95 * lev;
+          t.chRx = 0.32 * lev;
+        }
+      } else if (skHero === 'black_panther') {
+        if (skProg < 0.35) {
+          const u = skProg / 0.35;
+          t.hipY -= 0.35 * u;
+          t.spRx = 0.48 * u;
+          t.lLJx += 0.95 * u; t.lRJx += 0.95 * u;
+          t.aLRx = -0.75 * u; t.aRRx = -0.75 * u;
+        } else if (skProg < 0.75) {
+          const u = (skProg - 0.35) / 0.40;
+          t.hipY += 0.55 * Math.sin(u * Math.PI);
+          t.hipRy = u * Math.PI * 3.5;
+          t.aLRx = -1.65; t.aLRz = -0.95;
+          t.aRRx = -1.65; t.aRRz = 0.95;
+        } else {
+          const u = (skProg - 0.75) / 0.25;
+          t.hipY -= 0.18 * (1 - u);
+          t.spRx = 0.25 * (1 - u);
+        }
+      } else if (skHero === 'reed_richards') {
+        if (skProg < 0.4) {
+          const u = skProg / 0.4;
+          t.spRx = -0.32 * u; t.chRx = -0.24 * u;
+          t.aLRx = 1.35 * u; t.aRRx = 1.35 * u;
+          ud.elasticStretch = u;
+        } else {
+          const u = (skProg - 0.4) / 0.6;
+          const str = 1.0 - u;
+          t.spRx = 0.38 * str; t.chRx = 0.22 * str;
+          t.aLRx = -2.15 * str; t.aRRx = -2.15 * str;
+          t.aLJx = -0.05; t.aRJx = -0.05;
+          ud.elasticStretch = str;
+        }
+      } else {
+        const sk = Math.sin(skProg * Math.PI);
+        t.aLRx = -1.95 * sk; t.aLRz = -0.55 * sk;
+        t.aRRx = -1.95 * sk; t.aRRz = 0.55 * sk;
+        t.chRx = -0.20 * sk;
+      }
     }
 
     if (ud.channelType === 'unibeam') {
@@ -2555,10 +2743,18 @@ class CharacterBuilder {
       ud.waldoes.forEach((wItem, idx) => {
         wItem.root.scale.set(wScale, wScale, wScale);
         if (wScale > 0.005) {
-          const atkBoost = isAttacking ? 0.72 : 0;
-          wItem.root.rotation.z = wItem.baseRz + Math.sin(time * 6.2 + idx * 1.5) * 0.16;
-          wItem.root.rotation.x = wItem.baseRx - atkBoost + Math.cos(time * 5.2 + idx) * 0.12;
-          wItem.elbow.rotation.x = atkBoost * 0.82 + Math.sin(time * 7.5 + idx) * 0.15;
+          const atkBoost = isAttacking ? 1.0 : 0.0;
+          const isTop = idx < 2;
+          const side = idx % 2 === 0 ? -1 : 1;
+          if (isTop) {
+            wItem.root.rotation.x = wItem.baseRx - 1.35 * atkBoost + Math.sin(time * 7.5 + idx) * 0.14;
+            wItem.root.rotation.z = wItem.baseRz * 0.85 + side * Math.sin(time * 6.5) * 0.12;
+            wItem.elbow.rotation.x = 1.45 * (atkBoost ? 1.15 : 0.6) + Math.cos(time * 8.0 + idx) * 0.15;
+          } else {
+            wItem.root.rotation.x = wItem.baseRx - 0.65 * atkBoost + Math.cos(time * 6.8 + idx) * 0.14;
+            wItem.root.rotation.z = wItem.baseRz * 1.35 + side * 0.22;
+            wItem.elbow.rotation.x = 0.95 + Math.sin(time * 7.2 + idx) * 0.12;
+          }
         }
       });
     }

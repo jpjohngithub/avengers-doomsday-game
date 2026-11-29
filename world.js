@@ -515,8 +515,11 @@ class LatveriaWorld {
       const vz = pos.getZ(i);
       const vy = this.getGroundHeight(vx, vz);
       let visualY = vy;
-      if (Math.abs(vx) <= 17.5 && vz < -82 && vz > -146) visualY = -4.3;
-      else if (Math.abs(vx) <= 18.5 && vz < -396 && vz > -498) visualY = -6.8;
+      if (Math.abs(vx) <= 13.5 && vz <= -96 && vz >= -144) {
+        visualY = -4.3;
+      } else if (Math.abs(vx) <= 18.5 && vz < -396 && vz > -498) {
+        visualY = -6.8;
+      }
       pos.setY(i, visualY);
 
       const meadowN = Math.sin(vx * 0.045) * Math.cos(vz * 0.042) * 0.5 + 0.5;
@@ -706,6 +709,7 @@ class LatveriaWorld {
     rDeck.receiveShadow = true;
     this.scene.add(rDeck);
     this.addShadowOverlay(26.5, 53, 0, 0.03, -120);
+
     for (const s of [-1, 1]) {
       const rCurb = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.7, 54), stoneMat);
       rCurb.position.set(s * 13.6, 0.45, -120);

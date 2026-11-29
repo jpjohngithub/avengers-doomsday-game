@@ -1712,7 +1712,11 @@ class DoomsdayGame {
     if (this.playerState.skillCooldown > 0) return;
     const hero = HEROES_DATA[this.selectedHeroId];
     this.playerState.skillCooldown = 5.5;
-    this.playerMesh.userData.skillTimer = 1.0;
+    if (this.playerMesh && this.playerMesh.userData) {
+      this.playerMesh.userData.skillTimer = 1.0;
+      this.playerMesh.userData.activeSkillHero = hero.id;
+      this.playerMesh.userData.isUltimate = false;
+    }
     window.soundSystem.playSpecial();
 
     const pPos = this.playerState.pos;
@@ -1811,6 +1815,11 @@ class DoomsdayGame {
     this.chromaPulse = 1.0;
     this.addTrauma(0.75);
     this.triggerEventBanner(hero.ultName.toUpperCase(), hero.color);
+    if (this.playerMesh && this.playerMesh.userData) {
+      this.playerMesh.userData.skillTimer = 1.3;
+      this.playerMesh.userData.activeSkillHero = hero.id;
+      this.playerMesh.userData.isUltimate = true;
+    }
     window.soundSystem.playUltimate();
 
     if (hero.id === 'captain_america') {
