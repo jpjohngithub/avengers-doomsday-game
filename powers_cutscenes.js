@@ -50,10 +50,18 @@
       this.timer = 0;
       this.onEnd = onEnd;
       this.isPlaying = true;
+      const gh = document.getElementById('game-hud');
+      if (gh) gh.classList.add('hidden');
       if (game && game.camera) {
-        this.curPos.copy(game.camera.position);
-        this.curLook.copy(typeof steps[0].lookAt === 'function' ? steps[0].lookAt(0, game) : steps[0].lookAt);
-        this.curFov = game.camera.fov;
+        const firstPos = typeof steps[0].camPos === 'function' ? steps[0].camPos(0, game) : steps[0].camPos;
+        const firstLook = typeof steps[0].lookAt === 'function' ? steps[0].lookAt(0, game) : steps[0].lookAt;
+        this.curPos.copy(firstPos);
+        this.curLook.copy(firstLook);
+        this.curFov = steps[0].fov || 52;
+        game.camera.position.copy(this.curPos);
+        game.camera.lookAt(this.curLook);
+        game.camera.fov = this.curFov;
+        game.camera.updateProjectionMatrix();
       }
       this._renderStep();
       if (steps[0] && steps[0].onEnter) steps[0].onEnter(game);
@@ -82,6 +90,15 @@
           cardEl.classList.add('hidden');
         }
       }
+
+      const titleCardEl = document.getElementById('cutscene-title-card');
+      if (titleCardEl) {
+        if (s.showTitleCard) {
+          titleCardEl.classList.remove('hidden');
+        } else {
+          titleCardEl.classList.add('hidden');
+        }
+      }
     },
 
     update(dt, time, game) {
@@ -90,8 +107,21 @@
       this.timer += dt;
       const k = 1 - Math.exp(-3.4 * dt);
 
-      const targetPos = typeof s.camPos === 'function' ? s.camPos(time, game) : s.camPos;
-      const targetLook = typeof s.lookAt === 'function' ? s.lookAt(time, game) : s.lookAt;
+      // Subtle dynamic animation on the intro stage if active
+      if (this.activeIntroRig) {
+        const doomActor = this.activeIntroRig.userData && this.activeIntroRig.userData.doomActor;
+        if (doomActor && doomActor.userData && doomActor.userData.orbsGroup) {
+          doomActor.userData.orbsGroup.rotation.y = time * 0.85;
+        }
+        const particles = this.activeIntroRig.userData && this.activeIntroRig.userData.particles;
+        if (particles) {
+          particles.rotation.y = time * 0.08;
+          particles.position.y = Math.sin(time * 0.7) * 0.15;
+        }
+      }
+
+      const targetPos = typeof s.camPos === 'function' ? s.camPos(this.timer, game) : s.camPos;
+      const targetLook = typeof s.lookAt === 'function' ? s.lookAt(this.timer, game) : s.lookAt;
       this.curPos.lerp(targetPos, k);
       this.curLook.lerp(targetLook, k);
       this.curFov = THREE.MathUtils.lerp(this.curFov, s.fov || 52, k);
@@ -109,6 +139,20 @@
         if (this.stepIdx >= this.steps.length) {
           this.stop(game);
         } else {
+          const nextStep = this.steps[this.stepIdx];
+          if (nextStep.snapCut !== false) {
+            const nextPos = typeof nextStep.camPos === 'function' ? nextStep.camPos(0, game) : nextStep.camPos;
+            const nextLook = typeof nextStep.lookAt === 'function' ? nextStep.lookAt(0, game) : nextStep.lookAt;
+            this.curPos.copy(nextPos);
+            this.curLook.copy(nextLook);
+            this.curFov = nextStep.fov || 52;
+            if (game && game.camera) {
+              game.camera.position.copy(this.curPos);
+              game.camera.lookAt(this.curLook);
+              game.camera.fov = this.curFov;
+              game.camera.updateProjectionMatrix();
+            }
+          }
           this._renderStep();
           if (this.steps[this.stepIdx].onEnter) this.steps[this.stepIdx].onEnter(game);
         }
@@ -118,10 +162,18 @@
     stop(game) {
       if (!this.isPlaying) return;
       this.isPlaying = false;
+      const gh = document.getElementById('game-hud');
+      if (gh) gh.classList.remove('hidden');
       if (game && game.doomBoss && game.doomBoss.mesh) game.doomBoss.mesh.userData.bossIntroTimer = 0;
       if (game && game.miniBosses) game.miniBosses.forEach(mb => { if (mb.mesh) mb.mesh.userData.bossIntroTimer = 0; });
       const ov = document.getElementById('cutscene-overlay');
       if (ov) ov.classList.add('hidden');
+      const titleCardEl = document.getElementById('cutscene-title-card');
+      if (titleCardEl) titleCardEl.classList.add('hidden');
+      if (this.activeIntroRig) {
+        if (this.activeIntroRig.parent) this.activeIntroRig.parent.remove(this.activeIntroRig);
+        this.activeIntroRig = null;
+      }
       if (game && game.camera && game.playerState) {
         game.camera.fov = 60;
         game.camera.updateProjectionMatrix();
@@ -155,6 +207,194 @@
       }
     }
   };
+
+  CutsceneDirector.buildIntroCinematicSet = function (game) {
+    if (this.activeIntroRig) {
+      if (this.activeIntroRig.parent) this.activeIntroRig.parent.remove(this.activeIntroRig);
+      this.activeIntroRig = null;
+    }
+
+    const rig = new THREE.Group();
+    rig.position.set(0, 18, -370);
+
+    // 1. DOCTOR VICTOR VON DOOM — AAA SOVEREIGN (RECREATING MAXRESDEFAULT.JPG)
+    const doomActor = CharacterBuilder.buildDoctorDoomMesh();
+    doomActor.scale.setScalar(1.58);
+    doomActor.position.set(0, 0, 0);
+    doomActor.rotation.y = 0;
+    doomActor.userData.cinematicPose = 'doomsday_trailer';
+
+    const p = doomActor.userData.parts;
+    if (p) {
+      p.hips.position.set(0, 1.15, 0);
+      p.chest.rotation.set(-0.04, 0, 0);
+      p.head.rotation.set(-0.06, 0, 0);
+      p.armL.root.rotation.set(-0.20, 0, -0.76);
+      p.armL.joint.rotation.set(-0.16, 0, 0);
+      p.armR.root.rotation.set(-0.20, 0, 0.76);
+      p.armR.joint.rotation.set(-0.16, 0, 0);
+      p.legL.root.rotation.set(-0.08, 0, -0.14);
+      p.legR.root.rotation.set(0.08, 0, 0.14);
+    }
+    if (doomActor.userData && doomActor.userData.orbsGroup) {
+      doomActor.userData.orbsGroup.visible = false;
+    }
+    rig.add(doomActor);
+
+    // 2. CINEMATIC SUNSET DUSK SKY BACKDROP (RECREATING TRAILER ATMOSPHERE)
+    const skyCanvas = document.createElement('canvas');
+    skyCanvas.width = 1024;
+    skyCanvas.height = 512;
+    const sCtx = skyCanvas.getContext('2d');
+    if (sCtx) {
+      const bgGrad = sCtx.createLinearGradient(0, 0, 0, 512);
+      bgGrad.addColorStop(0, '#020617');    // Deep dusk navy
+      bgGrad.addColorStop(0.35, '#1e1b18'); // Smoky dusk haze
+      bgGrad.addColorStop(0.58, '#713f12'); // Amber twilight
+      bgGrad.addColorStop(0.76, '#b45309'); // Warm golden sunset
+      bgGrad.addColorStop(0.92, '#ea580c'); // Radiant horizon
+      bgGrad.addColorStop(1.0, '#292524');  // Distant silhouette
+      sCtx.fillStyle = bgGrad;
+      sCtx.fillRect(0, 0, 1024, 512);
+
+      // Blazing sun glow burst on the right side over Doom's left shoulder
+      const sunGrad = sCtx.createRadialGradient(720, 190, 0, 720, 190, 320);
+      sunGrad.addColorStop(0, 'rgba(255, 253, 235, 0.98)');
+      sunGrad.addColorStop(0.18, 'rgba(254, 215, 170, 0.88)');
+      sunGrad.addColorStop(0.45, 'rgba(245, 158, 11, 0.58)');
+      sunGrad.addColorStop(0.75, 'rgba(180, 83, 9, 0.22)');
+      sunGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      sCtx.fillStyle = sunGrad;
+      sCtx.fillRect(0, 0, 1024, 512);
+    }
+    const skyTex = new THREE.CanvasTexture(skyCanvas);
+    const skyBackdrop = new THREE.Mesh(
+      new THREE.PlaneGeometry(38, 20),
+      new THREE.MeshBasicMaterial({ map: skyTex, depthWrite: false })
+    );
+    skyBackdrop.position.set(0, 5.2, -13.5);
+    rig.add(skyBackdrop);
+
+    // 3. TWO COLOSSAL WAR SENTINELS (Menacing Dark Iron Colossi looming in the haze)
+    const titanMat = new THREE.MeshStandardMaterial({ color: 0x070a0f, roughness: 0.96, metalness: 0.08 });
+    const titanDarkMat = new THREE.MeshStandardMaterial({ color: 0x030508, roughness: 0.98, metalness: 0.05 });
+    const visorGlow = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+
+    // Left Colossus (Looms with massive armored arm and pauldron on the left)
+    const titanL = new THREE.Group();
+    titanL.position.set(-6.2, 1.2, -6.5);
+    titanL.rotation.set(0.12, 0.35, -0.08);
+    const torsoL = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.4, 4.8, 10), titanMat);
+    torsoL.position.y = 3.2;
+    titanL.add(torsoL);
+    const pldL = new THREE.Mesh(new THREE.SphereGeometry(2.1, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.65), titanDarkMat);
+    pldL.position.set(0.8, 5.2, 0.4);
+    titanL.add(pldL);
+    const armL1 = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.85, 4.2, 10), titanMat);
+    armL1.position.set(1.4, 2.2, 1.2);
+    armL1.rotation.set(-0.25, 0, -0.15);
+    titanL.add(armL1);
+    const fistL = new THREE.Mesh(new THREE.DodecahedronGeometry(0.85, 0), titanDarkMat);
+    fistL.position.set(1.8, 0.2, 1.8);
+    titanL.add(fistL);
+    const headL = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.75, 1.4, 8), titanDarkMat);
+    headL.position.set(-0.4, 5.8, 0.6);
+    const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.16, 0.3), visorGlow);
+    eyeL.position.set(-0.4, 5.9, 1.2);
+    titanL.add(headL, eyeL);
+    rig.add(titanL);
+
+    // Right Colossus (Looms behind the blazing sun on the right)
+    const titanR = new THREE.Group();
+    titanR.position.set(6.4, 1.4, -7.0);
+    titanR.rotation.set(0.08, -0.32, 0.06);
+    const torsoR = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.5, 5.2, 10), titanMat);
+    torsoR.position.y = 3.4;
+    titanR.add(torsoR);
+    const pldR = new THREE.Mesh(new THREE.SphereGeometry(2.2, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.65), titanDarkMat);
+    pldR.position.set(-0.6, 5.4, 0.3);
+    titanR.add(pldR);
+    const armR1 = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.88, 4.5, 10), titanMat);
+    armR1.position.set(1.5, 2.4, 0.8);
+    armR1.rotation.set(-0.18, 0, 0.12);
+    titanR.add(armR1);
+    const headR = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.8, 1.5, 8), titanDarkMat);
+    headR.position.set(0.2, 6.0, 0.5);
+    const eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.16, 0.3), visorGlow);
+    eyeR.position.set(0.2, 6.1, 1.15);
+    titanR.add(headR, eyeR);
+    rig.add(titanR);
+
+    // 4. WARM GOLDEN SUNSET BACKLIGHT & SUN CORONA DISC (DIRECTLY BEHIND DOOM)
+    const sunBack = new THREE.DirectionalLight(0xffcaa0, 5.8);
+    sunBack.position.set(3.5, 7.5, -14.0);
+    sunBack.target.position.set(0, 2.5, 0);
+    rig.add(sunBack);
+    rig.add(sunBack.target);
+
+    // Sun Corona Glow Disc (Simulates the blinding sunset flare in the thumbnail)
+    const sunCanvas = document.createElement('canvas');
+    sunCanvas.width = 256;
+    sunCanvas.height = 256;
+    const sDiscCtx = sunCanvas.getContext('2d');
+    if (sDiscCtx) {
+      const grad = sDiscCtx.createRadialGradient(128, 128, 0, 128, 128, 128);
+      grad.addColorStop(0, 'rgba(255, 248, 220, 0.98)');
+      grad.addColorStop(0.22, 'rgba(255, 190, 85, 0.82)');
+      grad.addColorStop(0.60, 'rgba(255, 125, 30, 0.35)');
+      grad.addColorStop(1, 'rgba(255, 80, 0, 0)');
+      sDiscCtx.fillStyle = grad;
+      sDiscCtx.fillRect(0, 0, 256, 256);
+    }
+    const sunTex = new THREE.CanvasTexture(sunCanvas);
+    const sunDisc = new THREE.Mesh(
+      new THREE.PlaneGeometry(12.5, 12.5),
+      new THREE.MeshBasicMaterial({ map: sunTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    sunDisc.position.set(2.2, 3.5, -6.0);
+    rig.add(sunDisc);
+
+    // Key front light to illuminate mask, eyes, and chest brooches
+    const frontKey = new THREE.DirectionalLight(0xfff1e6, 3.0);
+    frontKey.position.set(0.1, 3.6, 5.0);
+    frontKey.target.position.set(0, 2.3, 0);
+    rig.add(frontKey);
+    rig.add(frontKey.target);
+
+    // 4. FLOATING DUST, EMBERS & MULTIVERSAL PARTICLES
+    const pCount = 95;
+    const pGeo = new THREE.BufferGeometry();
+    const pPos = new Float32Array(pCount * 3);
+    for (let i = 0; i < pCount; i++) {
+      pPos[i * 3] = (Math.random() - 0.5) * 14;
+      pPos[i * 3 + 1] = Math.random() * 7.0;
+      pPos[i * 3 + 2] = -5 + Math.random() * 10;
+    }
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+    const pMat = new THREE.PointsMaterial({
+      color: 0xfde047,
+      size: 0.15,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending
+    });
+    const particles = new THREE.Points(pGeo, pMat);
+    rig.add(particles);
+
+    // 5. CITADEL BALCONY BALUSTRADE & STONE PLATFORM
+    const platform = new THREE.Mesh(
+      new THREE.CylinderGeometry(8.5, 9.2, 0.8, 16),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.82, metalness: 0.25 })
+    );
+    platform.position.set(0, -0.4, 0);
+    rig.add(platform);
+
+    rig.userData = { doomActor, particles };
+    game.scene.add(rig);
+    this.activeIntroRig = rig;
+    return rig;
+  };
+
   window.CutsceneDirector = CutsceneDirector;
 
   // ==========================================================================
@@ -322,29 +562,69 @@
       }
     }
 
-    // Play Opening Intro Cutscene over 1400m Latveria
+    // Build the grand cinematic intro set recreating maxresdefault.jpg
+    CutsceneDirector.buildIntroCinematicSet(this);
+    if (window.soundSystem && typeof window.soundSystem.playCinematicIntroSting === 'function') {
+      window.soundSystem.playCinematicIntroSting();
+    }
+
+    // Play Opening Intro Cutscene recreating the MCU Avengers: Doomsday Special Look
     const hero = HEROES_DATA[this.selectedHeroId];
-    CutsceneDirector.play('intro_latveria', [
+    CutsceneDirector.play('intro_doomsday_trailer', [
       {
-        speaker: 'SISTEMA TÁTICO S.H.I.E.L.D.',
-        line: 'A Cidadela de Doom bloqueou o Castelo com 3 Selos Imperiais nas regiões de Latvéria.',
-        camPos: new THREE.Vector3(0, 26, -395),
-        lookAt: new THREE.Vector3(0, 11, -555),
-        fov: 58,
-        duration: 3.1
+        speaker: 'DOUTOR VICTOR VON DOOM',
+        line: 'Vocês sacrificaram tudo pelo passado... enquanto eu construo a única realidade que sobreviverá.',
+        showTitleCard: true,
+        camPos: (t) => new THREE.Vector3(Math.sin(t * 0.20) * 0.04, 19.85 + t * 0.02, -365.2 - t * 0.10),
+        lookAt: new THREE.Vector3(0, 20.45, -370),
+        fov: 40,
+        duration: 4.8
       },
       {
-        speaker: hero.name.toUpperCase(),
-        line: 'Quebrem os Selos na Floresta Negra, Cratera dos Sentinelas e Tundra Glacial. Avante!',
-        bossTitle: 'OPERAÇÃO DOOMSDAY',
-        bossSub: '5 FASES // 3 SELOS IMPERIAIS // MUNDO ABERTO 1400M',
-        accent: hero.color,
-        camPos: (t) => new THREE.Vector3(Math.sin(t * 0.7) * 8, 6.5, 174),
-        lookAt: new THREE.Vector3(0, 2.2, 165),
+        speaker: 'DOUTOR VICTOR VON DOOM',
+        line: 'Curvem-se diante de Destino... ou pereçam com os restos do seu Multiverso!',
+        bossTitle: 'DOUTOR VICTOR VON DOOM',
+        bossSub: 'O SOBERANO DE LATVÉRIA // O DESTINO É INEVITÁVEL',
+        accent: '#10b981',
+        showTitleCard: false,
+        camPos: (t) => new THREE.Vector3(-4.2 - t * 0.35, 20.8 + t * 0.15, -363.8 - t * 0.4),
+        lookAt: new THREE.Vector3(0, 19.8, -370),
         fov: 48,
-        duration: 3.0
+        duration: 3.8,
+        onEnter: (g) => {
+          g.spawnShockwave(new THREE.Vector3(0, 18.2, -370), 0x10b981, 26, 0.75);
+          if (g.addTrauma) g.addTrauma(0.65);
+          if (window.soundSystem) window.soundSystem.playDoomLaugh();
+        }
+      },
+      {
+        speaker: 'SISTEMA TÁTICO S.H.I.E.L.D.',
+        line: 'Incursão iniciada! Destrua os 3 Selos Imperiais nas regiões de Latvéria para abrir o Castelo. Avante!',
+        bossTitle: 'OPERAÇÃO DOOMSDAY',
+        bossSub: '3 SELOS IMPERIAIS // MUNDO ABERTO 1400M // CONFRONTE DESTINO',
+        accent: hero.color,
+        showTitleCard: false,
+        camPos: (t) => new THREE.Vector3(
+          Math.sin(t * 0.7) * 7,
+          THREE.MathUtils.lerp(34, 4.2, Math.min(1, t / 3.4)),
+          THREE.MathUtils.lerp(-320, 174, Math.min(1, t / 3.4))
+        ),
+        lookAt: (t) => new THREE.Vector3(
+          0,
+          THREE.MathUtils.lerp(14, 2.0, Math.min(1, t / 3.4)),
+          THREE.MathUtils.lerp(-300, 165, Math.min(1, t / 3.4))
+        ),
+        fov: 54,
+        duration: 3.4
       }
-    ], this, null, true);
+    ], this, () => {
+      if (CutsceneDirector.activeIntroRig) {
+        if (CutsceneDirector.activeIntroRig.parent) CutsceneDirector.activeIntroRig.parent.remove(CutsceneDirector.activeIntroRig);
+        CutsceneDirector.activeIntroRig = null;
+      }
+      const titleCard = document.getElementById('cutscene-title-card');
+      if (titleCard) titleCard.classList.add('hidden');
+    }, false);
   };
 
   // Helper: collect all living enemy targets cleanly

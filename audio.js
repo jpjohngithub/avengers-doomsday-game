@@ -565,6 +565,82 @@ class SoundSystem {
   setBossMode(active) {
     this.bossMode = active;
   }
+
+  playCinematicIntroSting() {
+    if (!this.ctx || this.isMuted) return;
+    const now = this.ctx.currentTime;
+
+    // 1. Cinematic Trailer Sub-Bass "Braam" (38Hz -> 32Hz heavy impact)
+    const subOsc = this.ctx.createOscillator();
+    const subGain = this.ctx.createGain();
+    subOsc.type = 'sawtooth';
+    subOsc.frequency.setValueAtTime(42, now);
+    subOsc.frequency.exponentialRampToValueAtTime(32, now + 2.8);
+
+    const subFilter = this.ctx.createBiquadFilter();
+    subFilter.type = 'lowpass';
+    subFilter.frequency.setValueAtTime(140, now);
+    subFilter.frequency.exponentialRampToValueAtTime(65, now + 3.0);
+
+    subGain.gain.setValueAtTime(0.001, now);
+    subGain.gain.linearRampToValueAtTime(0.24, now + 0.12);
+    subGain.gain.exponentialRampToValueAtTime(0.001, now + 3.6);
+
+    subOsc.connect(subFilter);
+    subFilter.connect(subGain);
+    subGain.connect(this.masterGain);
+    subOsc.start(now);
+    subOsc.stop(now + 3.7);
+
+    // 2. Ominous Multiversal Brass Fifth (Doctor Doom Theme Chord)
+    [55.0, 82.41, 110.0, 164.81].forEach((f, i) => {
+      const bOsc = this.ctx.createOscillator();
+      const bGain = this.ctx.createGain();
+      const bFilt = this.ctx.createBiquadFilter();
+      bOsc.type = i % 2 === 0 ? 'sawtooth' : 'triangle';
+      bOsc.frequency.setValueAtTime(f, now);
+      bOsc.frequency.linearRampToValueAtTime(f * 0.99, now + 3.5);
+
+      bFilt.type = 'lowpass';
+      bFilt.frequency.setValueAtTime(220, now);
+      bFilt.frequency.linearRampToValueAtTime(680, now + 0.6);
+      bFilt.frequency.exponentialRampToValueAtTime(120, now + 3.4);
+
+      bGain.gain.setValueAtTime(0.001, now);
+      bGain.gain.linearRampToValueAtTime(0.09 / (i + 1), now + 0.35);
+      bGain.gain.exponentialRampToValueAtTime(0.001, now + 3.5);
+
+      bOsc.connect(bFilt);
+      bFilt.connect(bGain);
+      bGain.connect(this.masterGain);
+      bOsc.start(now);
+      bOsc.stop(now + 3.6);
+    });
+
+    // 3. Shimmer Riser & Emerald Energy Crackle
+    const noiseBuf = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * 2.8), this.ctx.sampleRate);
+    const data = noiseBuf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.25;
+    const noiseSrc = this.ctx.createBufferSource();
+    noiseSrc.buffer = noiseBuf;
+
+    const nFilter = this.ctx.createBiquadFilter();
+    nFilter.type = 'bandpass';
+    nFilter.Q.value = 4.0;
+    nFilter.frequency.setValueAtTime(320, now);
+    nFilter.frequency.exponentialRampToValueAtTime(2400, now + 2.2);
+
+    const nGain = this.ctx.createGain();
+    nGain.gain.setValueAtTime(0.001, now);
+    nGain.gain.linearRampToValueAtTime(0.07, now + 1.2);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + 2.8);
+
+    noiseSrc.connect(nFilter);
+    nFilter.connect(nGain);
+    nGain.connect(this.masterGain);
+    noiseSrc.start(now);
+    noiseSrc.stop(now + 2.85);
+  }
 }
 
 window.soundSystem = new SoundSystem();

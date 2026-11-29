@@ -883,6 +883,203 @@ const HeroCartoonTextures = {
         ctx.stroke();
       }
     });
+  },
+
+  getDoomFaceTex() {
+    return this._make('doom_face', (ctx) => {
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.35)';
+      for (let i = 0; i < 512; i += 4) ctx.fillRect(0, i, 512, 2);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(125, 35, 262, 130);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(125, 35, 262, 130);
+      ctx.beginPath(); ctx.moveTo(256, 35); ctx.lineTo(256, 165); ctx.stroke();
+      ctx.fillStyle = '#e2e8f0';
+      [145, 185, 225, 287, 327, 367].forEach(rx => {
+        ctx.beginPath(); ctx.arc(rx, 50, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(rx, 150, 4.5, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.fillStyle = '#070a12';
+      ctx.beginPath();
+      ctx.moveTo(165, 205); ctx.lineTo(240, 225); ctx.lineTo(235, 260); ctx.lineTo(160, 240); ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(347, 205); ctx.lineTo(272, 225); ctx.lineTo(277, 260); ctx.lineTo(352, 240); ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#10b981';
+      ctx.fillRect(178, 222, 50, 12);
+      ctx.fillRect(284, 222, 50, 12);
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.moveTo(256, 175); ctx.lineTo(240, 295); ctx.lineTo(272, 295); ctx.closePath();
+      ctx.fill(); ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(180, 330, 152, 92);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(180, 330, 152, 92);
+      ctx.fillStyle = '#cbd5e1';
+      for (let x = 194; x < 326; x += 15) ctx.fillRect(x, 338, 7, 76);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(200, 432, 112, 48);
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(200, 432, 112, 48);
+    });
+  },
+
+  getDoomTorsoTex() {
+    return this._make('doom_torso', (ctx) => {
+      ctx.fillStyle = '#022c22';
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.fillStyle = 'rgba(6, 78, 59, 0.45)';
+      for (let i = 0; i < 512; i += 6) {
+        ctx.fillRect(0, i, 512, 3);
+        ctx.fillRect(i, 0, 3, 512);
+      }
+      const cols = 4, rows = 5, startX = 94, startY = 38, plateW = 76, plateH = 58, gapX = 8, gapY = 8;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const px = startX + c * (plateW + gapX);
+          const py = startY + r * (plateH + gapY);
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(px, py, plateW, plateH);
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(px, py, plateW, plateH);
+          ctx.strokeStyle = 'rgba(203, 213, 225, 0.4)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(px + 3, py + 3, plateW - 6, plateH - 6);
+          ctx.fillStyle = '#e2e8f0';
+          ctx.beginPath(); ctx.arc(px + 8, py + 8, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(px + plateW - 8, py + 8, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(px + 8, py + plateH - 8, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(px + plateW - 8, py + plateH - 8, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(86, 30, (plateW + gapX) * cols + 8, (plateH + gapY) * rows + 8);
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(82, 26, (plateW + gapX) * cols + 16, (plateH + gapY) * rows + 16);
+      ctx.fillStyle = '#1c1917';
+      ctx.fillRect(0, 420, 512, 92);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(0, 432, 512, 68);
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(206, 428, 100, 76);
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(206, 428, 100, 76);
+      ctx.fillStyle = '#064e3b';
+      ctx.fillRect(228, 444, 56, 44);
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(228, 444, 56, 44);
+    });
+  },
+
+  getDoomFabricTex() {
+    return this._make('doom_fabric', (ctx) => {
+      ctx.fillStyle = '#064e3b';
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.fillStyle = 'rgba(2, 44, 34, 0.45)';
+      for (let y = 0; y < 512; y += 4) ctx.fillRect(0, y, 512, 2);
+      ctx.fillStyle = 'rgba(5, 150, 105, 0.18)';
+      for (let x = 0; x < 512; x += 4) ctx.fillRect(x, 0, 2, 512);
+    });
+  },
+
+  getDoomSunMedallionTex() {
+    return this._make('doom_medallion_sun', (ctx) => {
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath(); ctx.arc(256, 256, 250, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath(); ctx.arc(256, 256, 230, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath(); ctx.arc(256, 256, 215, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      for (let i = 0; i < 12; i++) {
+        const ang = (i / 12) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(256 + Math.cos(ang) * 238, 256 + Math.sin(ang) * 238, 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.arc(256, 256, 175, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fbbf24';
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 4;
+      for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(256, 256);
+        ctx.lineTo(256 + Math.cos(ang - Math.PI / 16) * 70, 256 + Math.sin(ang - Math.PI / 16) * 70);
+        ctx.lineTo(256 + Math.cos(ang) * 155, 256 + Math.sin(ang) * 155);
+        ctx.lineTo(256 + Math.cos(ang + Math.PI / 16) * 70, 256 + Math.sin(ang + Math.PI / 16) * 70);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(256, 256, 32, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.arc(256, 256, 14, 0, Math.PI * 2); ctx.fill();
+    });
+  },
+
+  getDoomCrossMedallionTex() {
+    return this._make('doom_medallion_cross', (ctx) => {
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath(); ctx.arc(256, 256, 250, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath(); ctx.arc(256, 256, 230, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath(); ctx.arc(256, 256, 215, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      for (let i = 0; i < 12; i++) {
+        const ang = (i / 12) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(256 + Math.cos(ang) * 238, 256 + Math.sin(ang) * 238, 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.arc(256, 256, 175, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fbbf24';
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 4;
+      ctx.fillRect(236, 105, 40, 302);
+      ctx.strokeRect(236, 105, 40, 302);
+      ctx.fillRect(105, 236, 302, 40);
+      ctx.strokeRect(105, 236, 302, 40);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(222, 222, 68, 68);
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(222, 222, 68, 68);
+      ctx.fillStyle = '#cbd5e1';
+      [[175, 175], [337, 175], [175, 337], [337, 337]].forEach(([cx, cy]) => {
+        ctx.beginPath(); ctx.arc(cx, cy, 12, 0, Math.PI * 2); ctx.fill();
+      });
+    });
+  },
+
+  getDoomTitaniumTex() {
+    return this._make('doom_titanium', (ctx) => {
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.35)';
+      for (let y = 0; y < 512; y += 3) ctx.fillRect(0, y, 512, 1.5);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(16, 16, 480, 480);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(24, 24, 464, 464);
+    });
   }
 };
 
@@ -1783,21 +1980,26 @@ class CharacterBuilder {
   }
 
   // ==========================================================================
-  // DOCTOR VICTOR VON DOOM — CLEAN CARTOON LOW-POLY TITANIUM SOVEREIGN (Y=0)
+  // DOCTOR VICTOR VON DOOM — AAA SOVEREIGN TITANIUM EMPEROR (MCU DOOMSDAY LOOK)
   // ==========================================================================
   static buildDoctorDoomMesh() {
     const group = new THREE.Group();
-    const armorTex = ProceduralTextures.createArmorCarbonTexture('#334155', '#94a3b8');
-    const titaniumMat = this.stylized(0x94a3b8, { map: armorTex, metalness: 0.88, roughness: 0.22, rimColor: 0xe2e8f0 });
-    const emeraldMat = this.stylized(0x064e3b, { roughness: 0.54, metalness: 0.16, rimColor: 0x34d399 });
-    const goldMat = this.stylized(0xd97706, { metalness: 0.88, roughness: 0.18, rimColor: 0xfde68a });
-    const leatherMat = this.stylized(0x451a03, { roughness: 0.72, metalness: 0.12 });
+    const titaniumMat = this.stylized(0x94a3b8, { map: HeroCartoonTextures.getDoomTitaniumTex(), metalness: 0.92, roughness: 0.20, rimColor: 0xe2e8f0, rimStrength: 0.5 });
+    const darkSteelMat = this.stylized(0x18181b, { metalness: 0.75, roughness: 0.45, rimColor: 0x71717a });
+    const emeraldArmorMat = this.stylized(0x064e3b, { map: HeroCartoonTextures.getDoomTorsoTex(), metalness: 0.32, roughness: 0.45, rimColor: 0x34d399, rimStrength: 0.35 });
+    const emeraldFabricMat = this.stylized(0x043828, { map: HeroCartoonTextures.getDoomFabricTex(), roughness: 0.68, metalness: 0.10, rimColor: 0x10b981, rimStrength: 0.35 });
+    const goldMat = this.stylized(0xb45309, { metalness: 0.90, roughness: 0.25, rimColor: 0xfde047, rimStrength: 0.4 });
+    const leatherMat = this.stylized(0x18181b, { roughness: 0.78, metalness: 0.15 });
+    const maskMat = this.stylized(0xb0bccd, { map: HeroCartoonTextures.getDoomFaceTex(), metalness: 0.96, roughness: 0.16, rimColor: 0xf8fafc, rimStrength: 0.6 });
+    const sunMedalMat = this.stylized(0xa16207, { map: HeroCartoonTextures.getDoomSunMedallionTex(), metalness: 0.90, roughness: 0.22, rimColor: 0xfef08a });
+    const crossMedalMat = this.stylized(0xa16207, { map: HeroCartoonTextures.getDoomCrossMedallionTex(), metalness: 0.90, roughness: 0.22, rimColor: 0xfef08a });
     const glowGreen = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+    const cavityBlack = new THREE.MeshBasicMaterial({ color: 0x050811 });
 
-    group.add(this.createContactShadow(1.35));
+    group.add(this.createContactShadow(1.4));
 
     const hips = new THREE.Group();
-    hips.position.y = 1.08;
+    hips.position.y = 1.12;
     group.add(hips);
     const spine = new THREE.Group();
     hips.add(spine);
@@ -1811,98 +2013,229 @@ class CharacterBuilder {
     headGroup.position.y = 0.14;
     neck.add(headGroup);
 
-    hips.position.y = 1.12;
     this.buildCartoonTorso(chest, hips, {
-      torsoMat: titaniumMat, legMat: titaniumMat, beltMat: leatherMat, accentMat: goldMat
-    }, { scale: 1.16 });
+      torsoMat: darkSteelMat, legMat: titaniumMat, beltMat: leatherMat, accentMat: goldMat
+    }, { scale: 1.18 });
 
-    // Ref 1ba52ed08: Deep Emerald Studded Cuirass Overplate & Sovereign Tabard (zero box cube!)
-    const emeraldArmorMat = this.stylized(0x064e3b, { metalness: 0.25, roughness: 0.48, rimColor: 0x34d399 });
+    // 1. Quilted Brigandine Cuirass Overplate (Avengers Doomsday Studded Grid)
     const surcoat = this.addOutlined(chest, SculptGeo.cartoonLoft([
-      { y: -0.26, rx: 0.245, rz: 0.175, frontFlat: 0.14 },
-      { y: 0.05,  rx: 0.248, rz: 0.172, frontFlat: 0.12 },
-      { y: 0.26,  rx: 0.312, rz: 0.194, pecShelf: 0.032, chestCrease: 0.018 },
-      { y: 0.41,  rx: 0.345, rz: 0.198, pecShelf: 0.020 },
-      { y: 0.47,  rx: 0.195, rz: 0.165 }
+      { y: -0.27, rx: 0.252, rz: 0.182, frontFlat: 0.14 },
+      { y: 0.05,  rx: 0.255, rz: 0.178, frontFlat: 0.12 },
+      { y: 0.26,  rx: 0.318, rz: 0.202, pecShelf: 0.034, chestCrease: 0.020 },
+      { y: 0.42,  rx: 0.352, rz: 0.206, pecShelf: 0.022 },
+      { y: 0.48,  rx: 0.202, rz: 0.170 }
     ], 22), emeraldArmorMat, 0.012);
-    surcoat.position.z = 0.008;
+    surcoat.position.z = 0.012;
 
-    // Sovereign Waist Tassets / Skirt Flaps
+    // 3D Metallic Trim Framing the Brigandine Plate
+    const chestBorderL = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.52, 0.018), goldMat);
+    chestBorderL.position.set(-0.21, 0.14, 0.198);
+    const chestBorderR = chestBorderL.clone();
+    chestBorderR.position.x = 0.21;
+    chest.add(chestBorderL, chestBorderR);
+
+    // 2. Sovereign Waist Tassets / Skirt Flaps with Gold Edging
     const tassets = this.addOutlined(hips, SculptGeo.cartoonLoft([
-      { y: -0.28, rx: 0.285, rz: 0.225, frontFlat: 0.12 },
-      { y: 0.02,  rx: 0.245, rz: 0.185, frontFlat: 0.10 },
-      { y: 0.12,  rx: 0.232, rz: 0.175 }
-    ], 16), emeraldMat, 0.011);
+      { y: -0.32, rx: 0.295, rz: 0.235, frontFlat: 0.12 },
+      { y: 0.02,  rx: 0.252, rz: 0.192, frontFlat: 0.10 },
+      { y: 0.12,  rx: 0.238, rz: 0.180 }
+    ], 16), emeraldFabricMat, 0.011);
 
-    // Dual Embossed Circular Gold/Silver Cloak Medallions + Draped Catenary Chest Chain
-    [-0.24, 0.24].forEach(mx => {
-      const medalRim = this.addOutlined(chest, new THREE.CylinderGeometry(0.095, 0.095, 0.032, 16), goldMat, 0.009);
-      medalRim.rotation.x = Math.PI / 2;
-      medalRim.position.set(mx, 0.35, 0.195);
-      const medalCore = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.038, 12), titaniumMat);
-      medalCore.rotation.x = Math.PI / 2;
-      medalCore.position.set(mx, 0.35, 0.205);
-      chest.add(medalCore);
-
-      // Layered Gothic Steel Pauldrons + Fur-lined Hood Collar
-      const pauldron = this.addOutlined(chest, SculptGeo.beveledShape([[0, -0.06], [0.22, -0.04], [0.20, 0.13], [0, 0.12]], 0.24, 0.018), titaniumMat, 0.012);
-      pauldron.position.set(mx > 0 ? 0.35 : -0.35, 0.40, 0);
-      pauldron.rotation.z = mx > 0 ? -0.14 : 0.14;
-      if (mx < 0) pauldron.scale.x = -1;
-    });
-    const chainPts = [];
-    for (let i = 0; i <= 8; i++) {
-      const u = i / 8 - 0.5;
-      chainPts.push(new THREE.Vector3(u * 0.48, 0.35 - Math.cos(u * Math.PI) * 0.08, 0.212 + Math.cos(u * Math.PI) * 0.018));
+    // 3. Dual Official Avengers: Doomsday Brooch Medallions + Twin Linked Catenary Chains
+    // Left Medallion: 8-Pointed Solar Star Sigil (Doom's right shoulder)
+    const leftMedalGroup = new THREE.Group();
+    leftMedalGroup.position.set(-0.25, 0.36, 0.206);
+    const leftRim = this.addOutlined(leftMedalGroup, new THREE.CylinderGeometry(0.104, 0.104, 0.034, 18), goldMat, 0.009);
+    leftRim.rotation.x = Math.PI / 2;
+    const leftCore = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.088, 0.038, 18), sunMedalMat);
+    leftCore.rotation.x = Math.PI / 2;
+    leftCore.position.z = 0.008;
+    leftMedalGroup.add(leftCore);
+    for (let i = 0; i < 12; i++) {
+      const ang = (i / 12) * Math.PI * 2;
+      const riv = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 6), goldMat);
+      riv.position.set(Math.cos(ang) * 0.096, Math.sin(ang) * 0.096, 0.018);
+      leftMedalGroup.add(riv);
     }
-    chest.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(chainPts), 16, 0.015, 6, false), goldMat));
+    chest.add(leftMedalGroup);
 
-    this.addOutlined(neck, SculptGeo.limbSegment(0.18, 0.105, 0.128, 12), titaniumMat, 0.01);
+    // Right Medallion: Geometric Cross / Grid Sigil (Doom's left shoulder)
+    const rightMedalGroup = new THREE.Group();
+    rightMedalGroup.position.set(0.25, 0.36, 0.206);
+    const rightRim = this.addOutlined(rightMedalGroup, new THREE.CylinderGeometry(0.104, 0.104, 0.034, 18), goldMat, 0.009);
+    rightRim.rotation.x = Math.PI / 2;
+    const rightCore = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.088, 0.038, 18), crossMedalMat);
+    rightCore.rotation.x = Math.PI / 2;
+    rightCore.position.z = 0.008;
+    rightMedalGroup.add(rightCore);
+    for (let i = 0; i < 12; i++) {
+      const ang = (i / 12) * Math.PI * 2;
+      const riv = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 6), goldMat);
+      riv.position.set(Math.cos(ang) * 0.096, Math.sin(ang) * 0.096, 0.018);
+      rightMedalGroup.add(riv);
+    }
+    chest.add(rightMedalGroup);
 
-    // Sculpted Steel Sovereign Mask + Chiseled Brow/Cheekplanes + Deep Gothic Hood
-    const maskMat = this.stylized(0xb8c4d4, { map: armorTex, metalness: 0.92, roughness: 0.16, rimColor: 0xf8fafc });
-    this.addOutlined(headGroup, SculptGeo.heroHead(1.06, { chiseled: 1.35 }), maskMat, 0.014);
-    const browPlate = new THREE.Mesh(SculptGeo.beveledShape([[-0.11, 0.01], [0, -0.018], [0.11, 0.01], [0.095, 0.045], [0, 0.025], [-0.095, 0.045]], 0.04, 0.008), titaniumMat);
-    browPlate.position.set(0, 0.075, 0.175);
-    const noseBridge = new THREE.Mesh(SculptGeo.beveledShape([[-0.022, -0.05], [0.022, -0.05], [0.014, 0.045], [-0.014, 0.045]], 0.032, 0.005), maskMat);
-    noseBridge.position.set(0, 0.022, 0.188);
-    const mouthGrille = new THREE.Mesh(SculptGeo.beveledShape([[-0.068, -0.038], [0.068, -0.038], [0.056, 0.026], [-0.056, 0.026]], 0.028, 0.006), this.stylized(0x1e293b, { metalness: 0.85 }));
-    mouthGrille.position.set(0, -0.095, 0.165);
-    headGroup.add(browPlate, noseBridge, mouthGrille);
+    // Twin Draped Gold Catenary Chains across chest connecting medallions
+    const chainPts1 = [];
+    const chainPts2 = [];
+    for (let i = 0; i <= 10; i++) {
+      const u = i / 10 - 0.5;
+      chainPts1.push(new THREE.Vector3(u * 0.50, 0.36 - Math.cos(u * Math.PI) * 0.075, 0.218 + Math.cos(u * Math.PI) * 0.020));
+      chainPts2.push(new THREE.Vector3(u * 0.50, 0.33 - Math.cos(u * Math.PI) * 0.105, 0.222 + Math.cos(u * Math.PI) * 0.024));
+    }
+    chest.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(chainPts1), 18, 0.013, 6, false), goldMat));
+    chest.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(chainPts2), 18, 0.011, 6, false), goldMat));
 
-    [-0.066, 0.066].forEach(ex => {
-      const eye = new THREE.Mesh(SculptGeo.beveledShape([[-0.032, -0.009], [0.032, 0.004], [0.026, 0.016], [-0.026, 0.006]], 0.018, 0.002), glowGreen);
-      eye.position.set(ex, 0.046, 0.186);
-      if (ex < 0) eye.scale.x = -1;
-      headGroup.add(eye);
+    // Double-Tiered Articulated Gothic Pauldrons on Shoulders
+    [-0.37, 0.37].forEach(px => {
+      const pTop = this.addOutlined(chest, SculptGeo.beveledShape([[0, -0.07], [0.24, -0.05], [0.22, 0.14], [0, 0.13]], 0.26, 0.020), titaniumMat, 0.012);
+      pTop.position.set(px, 0.42, 0);
+      pTop.rotation.z = px > 0 ? -0.16 : 0.16;
+      if (px < 0) pTop.scale.x = -1;
+
+      const pMid = this.addOutlined(chest, SculptGeo.beveledShape([[0, -0.06], [0.18, -0.04], [0.16, 0.08], [0, 0.07]], 0.22, 0.015), goldMat, 0.009);
+      pMid.position.set(px, 0.33, 0.01);
+      pMid.rotation.z = px > 0 ? -0.22 : 0.22;
+      if (px < 0) pMid.scale.x = -1;
     });
 
-    // Multi-ring Draped Green Hood wrapping sides & crown without blocking mask
-    const doomHood = this.addOutlined(headGroup, SculptGeo.cartoonLoft([
-      { y: -0.14, rx: 0.215, rz: 0.205, oz: -0.068 },
-      { y: 0.02,  rx: 0.232, rz: 0.228, oz: -0.055 },
-      { y: 0.16,  rx: 0.238, rz: 0.245, oz: -0.032, browRidge: 0.028 },
-      { y: 0.27,  rx: 0.185, rz: 0.205, oz: -0.028 },
-      { y: 0.32,  rx: 0.088, rz: 0.115, oz: -0.045 }
-    ], 18), emeraldMat, 0.013);
-    doomHood.position.z = -0.01;
+    // Neck ring
+    this.addOutlined(neck, SculptGeo.limbSegment(0.18, 0.108, 0.132, 12), darkSteelMat, 0.01);
 
-    const armL = this.createLimb({ isRight: false, upperLen: 0.36, lowerLen: 0.34, rTop: 0.118, rMid: 0.098, rBot: 0.078, upperMat: titaniumMat, lowerMat: maskMat, gauntlet: true, cuffMat: goldMat });
-    armL.root.position.set(-0.44, 0.39, 0);
+    // 4. HIGH FIDELITY TITANIUM SOVEREIGN MASK
+    this.addOutlined(headGroup, SculptGeo.heroHead(1.08, { chiseled: 1.45 }), maskMat, 0.014);
+
+    // Forehead / Brow Visor Plate with Central Crest & Aggressive Downward Slant
+    const browPlate = new THREE.Mesh(SculptGeo.beveledShape([
+      [-0.125, 0.016], [0, -0.024], [0.125, 0.016], [0.112, 0.058], [0, 0.035], [-0.112, 0.058]
+    ], 0.048, 0.010), titaniumMat);
+    browPlate.position.set(0, 0.082, 0.192);
+
+    // Forehead Central Vertical Ridge
+    const foreRidge = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.075, 0.028), titaniumMat);
+    foreRidge.position.set(0, 0.142, 0.186);
+
+    // Deep Dark Eye Cavities
+    [-0.068, 0.068].forEach(ex => {
+      const darkOrbit = new THREE.Mesh(new THREE.PlaneGeometry(0.052, 0.034), cavityBlack);
+      darkOrbit.position.set(ex, 0.046, 0.188);
+      if (ex < 0) darkOrbit.rotation.y = 0.15;
+      else darkOrbit.rotation.y = -0.15;
+      headGroup.add(darkOrbit);
+
+      const eyeSlit = new THREE.Mesh(SculptGeo.beveledShape([
+        [-0.034, -0.008], [0.034, 0.005], [0.028, 0.018], [-0.028, 0.008]
+      ], 0.016, 0.002), glowGreen);
+      eyeSlit.position.set(ex, 0.047, 0.198);
+      if (ex < 0) eyeSlit.scale.x = -1;
+      headGroup.add(eyeSlit);
+    });
+
+    // Sculpted Triangular Titanium Nose Bridge
+    const noseBridge = new THREE.Mesh(SculptGeo.beveledShape([
+      [-0.026, -0.062], [0.026, -0.062], [0.016, 0.052], [-0.016, 0.052]
+    ], 0.038, 0.007), maskMat);
+    noseBridge.position.set(0, 0.022, 0.204);
+
+    // Faceted Cheekbone Armor Plates
+    [-1, 1].forEach(s => {
+      const cheekGeo = SculptGeo.beveledShape([
+        [0, 0.045], [0.068, 0.015], [0.048, -0.055], [-0.012, -0.035]
+      ], 0.030, 0.006);
+      const cheek = new THREE.Mesh(cheekGeo, titaniumMat);
+      cheek.position.set(s * 0.092, -0.018, 0.184);
+      cheek.rotation.y = s * -0.25;
+      if (s < 0) cheek.scale.x = -1;
+      headGroup.add(cheek);
+
+      const jawBolt = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.018, 8), darkSteelMat);
+      jawBolt.rotation.z = Math.PI / 2;
+      jawBolt.position.set(s * 0.148, -0.088, 0.085);
+      headGroup.add(jawBolt);
+    });
+
+    // Rectangular Radiator Mouth Grille with Vertical Metallic Bars
+    const grilleBox = new THREE.Mesh(new THREE.BoxGeometry(0.128, 0.065, 0.024), cavityBlack);
+    grilleBox.position.set(0, -0.096, 0.188);
+    headGroup.add(grilleBox);
+    for (let gx = -0.045; gx <= 0.045; gx += 0.015) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.058, 0.028), titaniumMat);
+      bar.position.set(gx, -0.096, 0.194);
+      headGroup.add(bar);
+    }
+
+    // Stepped Titanium Chin Block
+    const chinPlate = new THREE.Mesh(SculptGeo.beveledShape([
+      [-0.048, -0.032], [0.048, -0.032], [0.042, 0.024], [-0.042, 0.024]
+    ], 0.034, 0.006), titaniumMat);
+    chinPlate.position.set(0, -0.158, 0.184);
+
+    headGroup.add(browPlate, foreRidge, noseBridge, chinPlate);
+
+    // 5. GOTHIC SOVEREIGN HOOD (OPEN-FACE DESIGN REVEALING SCULPTED TITANIUM MASK)
+    // A. Dome covering top, crown, temples, and cranium back (phiStart leaves +Z face open)
+    const hoodDomeGeo = new THREE.SphereGeometry(0.252, 22, 16, Math.PI * 0.72, Math.PI * 1.56, 0, Math.PI * 0.74);
+    const hoodDome = this.addOutlined(headGroup, hoodDomeGeo, emeraldFabricMat, 0.010);
+    hoodDome.position.set(0, 0.04, -0.03);
+
+    // B. Prominent Forward Peaked Cowl Visor (Movie Signature: overhang casting brow shadow)
+    const hoodPeakGeo = SculptGeo.beveledShape([
+      [-0.17, -0.04], [-0.11, 0.03], [0, 0.075], [0.11, 0.03], [0.17, -0.04],
+      [0.13, -0.06], [0, -0.01], [-0.13, -0.06]
+    ], 0.070, 0.012);
+    const hoodPeak = this.addOutlined(headGroup, hoodPeakGeo, emeraldFabricMat, 0.009);
+    hoodPeak.position.set(0, 0.150, 0.165);
+    hoodPeak.rotation.x = 0.32;
+
+    // C. Draped Side Cowl Flaps Framing Cheeks and Temples
+    [-1, 1].forEach(s => {
+      const flapGeo = SculptGeo.beveledShape([
+        [0, 0.13], [0.06, 0.11], [0.05, -0.13], [-0.02, -0.15], [-0.05, 0.0]
+      ], 0.030, 0.007);
+      const flap = this.addOutlined(headGroup, flapGeo, emeraldFabricMat, 0.008);
+      flap.position.set(s * 0.155, 0.01, 0.04);
+      flap.rotation.y = s * 0.18;
+      flap.rotation.z = s * -0.06;
+      if (s < 0) flap.scale.x = -1;
+    });
+
+    // D. Draped Emerald Cowl Collar at Base of Neck (Sitting Below the Chin & Mouth Grille)
+    const cowlRing = this.addOutlined(chest, new THREE.TorusGeometry(0.22, 0.045, 8, 20), emeraldFabricMat, 0.007);
+    cowlRing.rotation.x = Math.PI * 0.48;
+    cowlRing.position.set(0, 0.38, 0.06);
+
+    const chinDrape = this.addOutlined(chest, SculptGeo.beveledShape([
+      [-0.14, 0.04], [0.14, 0.04], [0.10, -0.08], [-0.10, -0.08]
+    ], 0.04, 0.008), emeraldFabricMat, 0.006);
+    chinDrape.position.set(0, 0.37, 0.17);
+    chinDrape.rotation.x = -0.25;
+
+    // 6. ARMS WITH CONTOURED TITANIUM GAUNTLETS & ARTICULATED CLAWS
+    const armL = this.createLimb({ isRight: false, upperLen: 0.36, lowerLen: 0.34, rTop: 0.120, rMid: 0.100, rBot: 0.082, upperMat: darkSteelMat, lowerMat: titaniumMat, gauntlet: true, cuffMat: darkSteelMat });
+    armL.root.position.set(-0.45, 0.39, 0);
+    const armShieldL = new THREE.Mesh(SculptGeo.beveledShape([[-0.035, -0.14], [0.035, -0.14], [0.045, 0.14], [-0.045, 0.14]], 0.025, 0.005), titaniumMat);
+    armShieldL.position.set(-0.065, -0.16, 0.02);
+    armL.joint.add(armShieldL);
     chest.add(armL.root);
 
-    const armR = this.createLimb({ isRight: true, upperLen: 0.36, lowerLen: 0.34, rTop: 0.118, rMid: 0.098, rBot: 0.078, upperMat: titaniumMat, lowerMat: maskMat, gauntlet: true, cuffMat: goldMat });
-    armR.root.position.set(0.44, 0.39, 0);
+    const armR = this.createLimb({ isRight: true, upperLen: 0.36, lowerLen: 0.34, rTop: 0.120, rMid: 0.100, rBot: 0.082, upperMat: darkSteelMat, lowerMat: titaniumMat, gauntlet: true, cuffMat: darkSteelMat });
+    armR.root.position.set(0.45, 0.39, 0);
+    const armShieldR = new THREE.Mesh(SculptGeo.beveledShape([[-0.035, -0.14], [0.035, -0.14], [0.045, 0.14], [-0.045, 0.14]], 0.025, 0.005), titaniumMat);
+    armShieldR.position.set(0.065, -0.16, 0.02);
+    armR.joint.add(armShieldR);
     chest.add(armR.root);
 
-    const legL = this.createLimb({ isLeg: true, kneePad: true, upperLen: 0.48, lowerLen: 0.46, rTop: 0.142, rMid: 0.110, rBot: 0.086, upperMat: titaniumMat, lowerMat: maskMat, jointMat: goldMat });
+    // 7. LEGS WITH HEAVY TITANIUM GREAVES & SABATONS
+    const legL = this.createLimb({ isLeg: true, kneePad: true, upperLen: 0.48, lowerLen: 0.46, rTop: 0.145, rMid: 0.112, rBot: 0.088, upperMat: darkSteelMat, lowerMat: titaniumMat, jointMat: goldMat });
     legL.root.position.set(-0.165, -0.06, 0);
     hips.add(legL.root);
 
-    const legR = this.createLimb({ isLeg: true, kneePad: true, upperLen: 0.48, lowerLen: 0.46, rTop: 0.142, rMid: 0.110, rBot: 0.086, upperMat: titaniumMat, lowerMat: maskMat, jointMat: goldMat });
+    const legR = this.createLimb({ isLeg: true, kneePad: true, upperLen: 0.48, lowerLen: 0.46, rTop: 0.145, rMid: 0.112, rBot: 0.088, upperMat: darkSteelMat, lowerMat: titaniumMat, jointMat: goldMat });
     legR.root.position.set(0.165, -0.06, 0);
     hips.add(legR.root);
 
+    // 8. FLOATING MULTIVERSAL RELIC ORBS
     const orbsGroup = new THREE.Group();
     for (let i = 0; i < 4; i++) {
       const angle = (i / 4) * Math.PI * 2;
@@ -1912,18 +2245,19 @@ class CharacterBuilder {
     }
     group.add(orbsGroup);
 
+    // 9. CAPE ANCHORS & EMERALD CLOTHSIM
     const capeAnchorL = new THREE.Object3D();
-    capeAnchorL.position.set(-0.34, 0.41, -0.21);
+    capeAnchorL.position.set(-0.35, 0.42, -0.22);
     const capeAnchorR = new THREE.Object3D();
-    capeAnchorR.position.set(0.34, 0.41, -0.21);
+    capeAnchorR.position.set(0.35, 0.42, -0.22);
     chest.add(capeAnchorL, capeAnchorR);
 
-    const cloakMat = this.stylized(0x064e3b, { doubleSided: true, roughness: 0.56, rimColor: 0x34d399 });
+    const cloakMat = this.stylized(0x064e3b, { map: HeroCartoonTextures.getDoomFabricTex(), doubleSided: true, roughness: 0.58, rimColor: 0x34d399, rimStrength: 0.4 });
     const clothSim = new ClothSim({
-      cols: 7, rows: 9, widthTop: 0.88, widthBot: 1.56, length: 1.72, material: cloakMat
+      cols: 8, rows: 10, widthTop: 0.92, widthBot: 1.68, length: 1.85, material: cloakMat
     });
 
-    group.scale.setScalar(1.32);
+    group.scale.setScalar(1.35);
     group.userData = {
       heroId: 'doctor_doom',
       isBoss: true,
@@ -2172,6 +2506,18 @@ class CharacterBuilder {
         t.lRRx = 0.20 * idle;  t.lRJx = 0.30 * idle; t.lRRz = 0.12;
         t.aLRx = -0.66 * idle; t.aLJx = -0.78 * idle; t.aLRz = -0.32;
         t.aRRx = -0.72 * idle; t.aRJx = -0.70 * idle; t.aRRz = 0.32;
+      } else if (hid === 'doctor_doom') {
+        t.hipY = 1.14 + breath * 0.014 * idle;
+        t.spRx = -0.04 * idle; t.chRx = -0.06 * idle; t.hdRx = -0.10 * idle;
+        t.lLRx = -0.08 * idle; t.lLJx = 0.14 * idle; t.lLRz = -0.12;
+        t.lRRx = 0.08 * idle;  t.lRJx = 0.14 * idle; t.lRRz = 0.12;
+        if (ud.cinematicPose === 'doomsday_trailer' || ud.bossIntroTimer > 0) {
+          t.aLRx = -0.20; t.aLRz = -0.76; t.aLJx = -0.16;
+          t.aRRx = -0.20; t.aRRz = 0.76;  t.aRJx = -0.16;
+        } else {
+          t.aLRx = -0.36 * idle; t.aLJx = -0.52 * idle; t.aLRz = -0.22;
+          t.aRRx = -0.36 * idle; t.aRJx = -0.52 * idle; t.aRRz = 0.22;
+        }
       } else {
         t.hipY = 1.10 + breath * 0.016 * idle;
         t.hipRy = 0.14 * idle; t.chRy = -0.12 * idle;

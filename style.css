@@ -1138,6 +1138,121 @@ iframe[title*="Netlify"],
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9), 0 0 24px var(--boss-accent, #f59e0b);
 }
 
+/* ==========================================================================
+   AVENGERS: DOOMSDAY SPECIAL LOOK TITLE CARD OVERLAY
+   ========================================================================== */
+.cutscene-title-card {
+  position: fixed;
+  left: 50%;
+  bottom: 160px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 145;
+  animation: doomsdayLogoReveal 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes doomsdayLogoReveal {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 18px) scale(0.90);
+    filter: blur(8px);
+  }
+  50% {
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1.0);
+    filter: blur(0px);
+  }
+}
+
+.title-marvel-badge {
+  background: #e50914;
+  color: #ffffff;
+  font-family: 'Barlow Condensed', Impact, sans-serif;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.28em;
+  padding: 4px 18px;
+  border-radius: 2px;
+  box-shadow: 0 4px 14px rgba(229, 9, 20, 0.65), 0 0 25px rgba(229, 9, 20, 0.4);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+}
+
+.title-avengers-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: -10px;
+}
+
+.title-avengers-logo {
+  font-family: 'Cinzel', 'Barlow Condensed', Georgia, serif;
+  font-size: 56px;
+  font-weight: 900;
+  letter-spacing: 0.22em;
+  color: #f8fafc;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 45%, #64748b 75%, #334155 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 16px rgba(16, 185, 129, 0.85)) drop-shadow(0 4px 20px rgba(0, 0, 0, 0.95));
+}
+
+.title-doomsday-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.title-doomsday-text {
+  font-family: 'Cinzel', Impact, sans-serif;
+  font-size: 68px;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #6ee7b7 0%, #10b981 40%, #047857 75%, #022c22 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 28px rgba(16, 185, 129, 0.95)) drop-shadow(0 4px 22px rgba(0, 0, 0, 0.9));
+  text-stroke: 1px rgba(16, 185, 129, 0.6);
+  -webkit-text-stroke: 1px rgba(16, 185, 129, 0.6);
+}
+
+.title-special-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.title-special-text {
+  font-family: 'Barlow Condensed', Impact, sans-serif;
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: 0.28em;
+  color: #ffffff;
+  text-transform: uppercase;
+  text-shadow: 0 3px 20px rgba(0, 0, 0, 0.95), 0 0 25px rgba(255, 255, 255, 0.65);
+}
+
+.title-special-sub {
+  font-family: var(--font-display, sans-serif);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  color: #34d399;
+  text-transform: uppercase;
+  text-shadow: 0 0 14px rgba(52, 211, 153, 0.85);
+}
+
 .ow-map-layout {
   display: grid;
   grid-template-columns: 310px 1fr;
