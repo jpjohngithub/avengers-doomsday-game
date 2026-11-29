@@ -167,7 +167,7 @@ class DoomsdayGame {
     }
 
     this.vfx = typeof VFXEngine !== 'undefined' ? new VFXEngine(this.scene) : null;
-    this.selectedMapId = (typeof localStorage !== 'undefined' && localStorage.getItem('avengers_selected_map')) || 'map_v2';
+    this.selectedMapId = 'map_v2';
     this.loadWorld(this.selectedMapId);
     this.initDoctorDoom();
     this.spawnDoombots();
@@ -279,8 +279,15 @@ class DoomsdayGame {
       this.scene.remove(this.doomBoss.mesh);
     }
     this.doomBoss.mesh = CharacterBuilder.buildDoctorDoomMesh();
-    this.doomBoss.pos.set(0, 0.0, -594);
+    // Doctor Doom inicia sentado no Trono de Latvéria (x: 0, y: 3.55, z: -600.8)
+    this.doomBoss.pos.set(0, 3.55, -600.8);
     this.doomBoss.mesh.position.copy(this.doomBoss.pos);
+    this.doomBoss.mesh.rotation.y = 0;
+    this.doomBoss.mesh.userData.seatedOnThrone = true;
+    this.doomBoss.mesh.userData.throneRiseProgress = 0.0;
+    this.doomBoss.seated = true;
+    this.doomBoss.rising = false;
+    this.doomBoss.riseProgress = 0.0;
     this.doomBoss.hp = 12500;
     this.doomBoss.maxHp = 12500;
     this.doomBoss.trailingHp = 12500;
@@ -306,12 +313,12 @@ class DoomsdayGame {
     this.doombotsKilled = 0;
 
     const locs = [
-      // Fase 1: Vale de Doomstadt
-      [-7, 0, 132, 'vanguard'], [7, 0, 128, 'arcane'],
-      [-9, 0, 96, 'sniper'],    [9, 0, 92, 'bruiser'],
-      [-7, 0, 36, 'vanguard'],  [7, 0, 32, 'arcane'],
-      [-26, 0, -15, 'sniper'],  [26, 0, -15, 'bruiser'],
-      [-34, 0, -75, 'vanguard'], [34, 0, -75, 'arcane'],
+      // Fase 1: Vale de Doomstadt — flancos da avenida, nunca sobre a pista
+      [-20, 0, 132, 'vanguard'], [20, 0, 128, 'arcane'],
+      [-24, 0, 96, 'sniper'],    [24, 0, 92, 'bruiser'],
+      [-20, 0, 36, 'vanguard'],  [20, 0, 32, 'arcane'],
+      [-30, 0, -15, 'sniper'],   [30, 0, -15, 'bruiser'],
+      [-38, 0, -75, 'vanguard'], [38, 0, -75, 'arcane'],
       // Fase 2: Floresta Negra (Oeste)
       [-195, 0, 26, 'arcane'],  [-235, 0, 36, 'sniper'],
       [-285, 0, 18, 'bruiser'], [-315, 0, 52, 'vanguard'],
@@ -641,63 +648,37 @@ class DoomsdayGame {
   }
 
   setupMapSelector() {
-    this.selectedMapId = (typeof localStorage !== 'undefined' && localStorage.getItem('avengers_selected_map')) || 'map_v2';
-    this.applyMapSelectionUI(this.selectedMapId);
-
-    const cards = document.querySelectorAll('.map-card');
-    cards.forEach((card) => {
-      const handleSelect = (e) => {
-        if (e) {
-          e.preventDefault();
-          e.stopPropagation();
-        }
-        const mid = card.dataset.mapId;
-        window.soundSystem.init();
-        window.soundSystem.playUISelect();
-        if (mid !== this.selectedMapId) {
-          this.selectMap(mid);
-        }
-      };
-      card.addEventListener('click', handleSelect);
-      card.addEventListener('touchend', handleSelect);
-      card.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          handleSelect(e);
-        }
-      });
-    });
+    // Seleção de mapas removida: o jogo usa sempre Latvéria 2.0.
+    this.selectedMapId = 'map_v2';
+    try { localStorage.setItem('avengers_selected_map', 'map_v2'); } catch (_) {}
+    this.applyMapSelectionUI('map_v2');
   }
 
   applyMapSelectionUI(mapId) {
-    this.selectedMapId = mapId;
+    this.selectedMapId = 'map_v2';
     document.querySelectorAll('.map-card').forEach((card) => {
-      const isCur = card.dataset.mapId === mapId;
+      const isCur = card.dataset.mapId === 'map_v2';
       card.classList.toggle('active', isCur);
       const pill = card.querySelector('.map-status-pill');
-      if (pill) pill.textContent = isCur ? 'MAPA ATIVO' : 'SELECIONAR';
+      if (pill) pill.textContent = 'MAPA ATIVO';
     });
     const disp = document.getElementById('active-map-display');
     if (disp) {
-      disp.textContent = mapId === 'map_v2' ? 'LATVÉRIA 2.0' : 'LATVÉRIA CLÁSSICA';
-      disp.style.color = mapId === 'map_v2' ? '#34d399' : '#fbbf24';
+      disp.textContent = 'LATVÉRIA 2.0';
+      disp.style.color = '#34d399';
     }
   }
 
   selectMap(mapId) {
-    this.applyMapSelectionUI(mapId);
+    this.selectedMapId = 'map_v2';
+    this.applyMapSelectionUI('map_v2');
     try {
-      localStorage.setItem('avengers_selected_map', mapId);
+      localStorage.setItem('avengers_selected_map', 'map_v2');
     } catch (_) {}
-
-    // Cleanly switch world in scene
-    this.loadWorld(mapId);
-
-    // Refresh hero on showcase overlook
+    this.loadWorld('map_v2');
     if (this.showcaseHero) {
       this.updateShowcaseHero(this.selectedHeroId);
     }
-    // Re-initialize Doom & Doombots for new map
     this.initDoctorDoom();
     this.spawnDoombots();
   }
@@ -1239,8 +1220,37 @@ class DoomsdayGame {
   triggerSecondaryUnique() {
     const heroId = this.selectedHeroId;
 
-    // 1. SPIDER-MAN: M2 is Web Zip/Pull (E is Web Swing)
+    // 1. SPIDER-MAN: M2 is Tactical Web Zip / Pull
     if (heroId === 'spider_man') {
+      if (this.playerState.uniqueCooldown > 0) return;
+      this.playerState.uniqueCooldown = 0.95;
+      const target = this.findBestTarget(28);
+      const startHand = this.playerState.pos.clone().add(new THREE.Vector3(0, 1.4, 0));
+      if (target) {
+        const dest = target.pos.clone().add(new THREE.Vector3(0, 1.2, 0));
+        const { mesh } = this.createWebStrandMesh(startHand, dest, 0xf8fafc, 0.08);
+        this.vfxEffects.push({ mesh, mat: mesh.material, type: 'fade', life: 0.28, maxLife: 0.28 });
+        window.soundSystem.playWebSwing();
+        const toT = dest.clone().sub(startHand).setY(0);
+        const dist = Math.min(toT.length() - 1.8, 14);
+        if (dist > 0.5) {
+          toT.normalize();
+          this.safeTranslatePlayer(toT.x * dist, toT.z * dist);
+          this.playerState.vel.set(toT.x * 14, 4.5, toT.z * 14);
+        }
+        this.applyTargetHit(target, 95, '#ef4444', true);
+        this.spawnShockwave(target.pos, 0xf8fafc, 4.5, 0.28);
+      } else {
+        const fwd = new THREE.Vector3(Math.sin(this.camYaw), 0, Math.cos(this.camYaw)).multiplyScalar(-1);
+        const zipPoint = this.playerState.pos.clone().addScaledVector(fwd, 16);
+        zipPoint.y = this.world.getGroundHeight(zipPoint.x, zipPoint.z) + 0.8;
+        const { mesh } = this.createWebStrandMesh(startHand, zipPoint, 0xf8fafc, 0.08);
+        this.vfxEffects.push({ mesh, mat: mesh.material, type: 'fade', life: 0.24, maxLife: 0.24 });
+        window.soundSystem.playWebSwing();
+        this.playerState.vel.set(fwd.x * 22, 6.2, fwd.z * 22);
+        this.playerState.isGrounded = false;
+      }
+      this.playerMesh.userData.attackTimer = 0.8;
       return;
     }
 
@@ -1590,15 +1600,21 @@ class DoomsdayGame {
     window.soundSystem.playAttack(hero.attackType);
 
     if (hero.id === 'spider_man') {
-      this.spawnSlashArc(handPos, this.playerState.yaw, 0xfef08a, 0xef4444, isFinisher ? 4.4 : 3.2, step === 2 ? -0.35 : 0.25);
+      // Disparo de Teia Tridimensional Real (Web Shooters + Waldoes no Finisher)
+      const hitPos = target ? target.pos.clone().add(new THREE.Vector3(0, 1.2, 0)) : handPos.clone().addScaledVector(fwd, isFinisher ? 6.5 : 4.5);
+      const { mesh: webMesh } = this.createWebStrandMesh(handPos, hitPos, 0xf8fafc, isFinisher ? 0.12 : 0.07);
+      this.vfxEffects.push({ mesh: webMesh, mat: webMesh.material, type: 'fade', life: 0.22, maxLife: 0.22 });
+      window.soundSystem.playAttack('web');
+
       if (target && target.dist < 19) {
         if (isFinisher) {
           this.safeTranslatePlayer(fwd.x * Math.min(target.dist - 2.2, 6), fwd.z * Math.min(target.dist - 2.2, 6));
-          this.spawnShockwave(target.pos, 0xef4444, 5.5, 0.32);
+          this.spawnShockwave(target.pos, 0xf8fafc, 5.5, 0.32);
+          window.soundSystem.playWebSwing();
         }
-        this.applyTargetHit(target, isFinisher ? 115 : 68, '#ef4444', isFinisher);
+        this.applyTargetHit(target, isFinisher ? 120 : 70, '#f8fafc', isFinisher);
       } else {
-        this.applyAoEDamage(handPos.clone().addScaledVector(fwd, 2.2), 3.6, isFinisher ? 105 : 62, '#ef4444', isFinisher);
+        this.applyAoEDamage(hitPos, isFinisher ? 4.8 : 3.4, isFinisher ? 110 : 65, '#f8fafc', isFinisher);
       }
     } else if (hero.id === 'doctor_strange') {
       this.spawnSlashArc(handPos, this.playerState.yaw, 0xfef08a, 0xf59e0b, 3.6, step === 2 ? -0.3 : 0.3);
@@ -2037,9 +2053,7 @@ class DoomsdayGame {
     if (this.doomBoss.active) return;
     this.doomBoss.active = true;
     const boss = this.doomBoss;
-    boss.pos.set(0, 0.0, -592);
     if (boss.mesh) {
-      boss.mesh.position.copy(boss.pos);
       boss.mesh.userData.bossIntroTimer = 1.0;
     }
     window.soundSystem.setBossMode(true);
@@ -2050,21 +2064,22 @@ class DoomsdayGame {
         {
           speaker: 'CIDADELA SOBERANA DE DOOM',
           line: 'Diante da Fenda do Multiverso, nenhum vingador permanece de pé.',
-          camPos: new THREE.Vector3(-9.5, 4.2, -536),
-          lookAt: new THREE.Vector3(0, 4.5, -604),
-          fov: 54,
-          duration: 1.75
+          camPos: new THREE.Vector3(-4.8, 5.2, -593.5),
+          lookAt: new THREE.Vector3(0, 3.65, -600.8),
+          fov: 52,
+          duration: 1.85
         },
         {
           speaker: 'DOUTOR VICTOR VON DOOM',
           line: 'Vocês ousam profanar meu trono? Ajoelhem-se diante do Soberano de Latvéria!',
-          camPos: new THREE.Vector3(6.2, 4.8, -580),
-          lookAt: new THREE.Vector3(0, 3.2, -595),
+          camPos: new THREE.Vector3(5.5, 4.4, -587),
+          lookAt: new THREE.Vector3(0, 3.2, -598),
           fov: 46,
-          duration: 2.05,
+          duration: 2.2,
           onEnter: (g) => {
-            g.spawnShockwave(g.doomBoss.pos, 0x10b981, 16, 0.55);
-            if (g.vfx) g.vfx.emitBurst(g.doomBoss.pos.clone().add(new THREE.Vector3(0, 3, 0)), { color: 0x34d399, count: 80, speed: 22 });
+            g.doomBoss.rising = true;
+            g.spawnShockwave(new THREE.Vector3(0, 2.15, -599), 0x10b981, 16, 0.55);
+            if (g.vfx) g.vfx.emitBurst(new THREE.Vector3(0, 3.5, -600.8), { color: 0x34d399, count: 80, speed: 22 });
           }
         },
         {
@@ -2083,11 +2098,25 @@ class DoomsdayGame {
           }
         }
       ], this, () => {
-        this.doomBoss.pos.set(0, 0.0, -582);
-        if (this.doomBoss.mesh) this.doomBoss.mesh.userData.bossIntroTimer = 0;
+        this.doomBoss.pos.set(0, 0.0, -588);
+        this.doomBoss.seated = false;
+        this.doomBoss.rising = false;
+        if (this.doomBoss.mesh) {
+          this.doomBoss.mesh.userData.seatedOnThrone = false;
+          this.doomBoss.mesh.userData.throneRiseProgress = 1.0;
+          this.doomBoss.mesh.userData.bossIntroTimer = 0;
+          this.doomBoss.mesh.position.copy(this.doomBoss.pos);
+        }
         this.triggerEventBanner('DOUTOR VICTOR VON DOOM // SOBERANO DE LATVÉRIA', '#34d399');
       }, true);
     } else {
+      this.doomBoss.pos.set(0, 0.0, -588);
+      this.doomBoss.seated = false;
+      this.doomBoss.rising = false;
+      if (this.doomBoss.mesh) {
+        this.doomBoss.mesh.userData.seatedOnThrone = false;
+        this.doomBoss.mesh.userData.throneRiseProgress = 1.0;
+      }
       this.triggerEventBanner('DOUTOR VICTOR VON DOOM // SOBERANO DE LATVÉRIA', '#34d399');
     }
   }
@@ -2694,6 +2723,29 @@ class DoomsdayGame {
     }
 
     boss.mesh.userData.staggered = false;
+
+    // Doctor Doom sentado no trono ou executando o levante cinematográfico
+    if (boss.seated) {
+      if (boss.rising) {
+        boss.riseProgress = Math.min(1.0, (boss.riseProgress || 0) + delta * 0.65);
+        if (boss.mesh) boss.mesh.userData.throneRiseProgress = boss.riseProgress;
+        const p = boss.riseProgress;
+        boss.pos.x = 0;
+        boss.pos.y = THREE.MathUtils.lerp(3.55, 0.0, p);
+        boss.pos.z = THREE.MathUtils.lerp(-600.8, -588.0, p);
+        if (p >= 1.0) {
+          boss.seated = false;
+          boss.rising = false;
+          if (boss.mesh) boss.mesh.userData.seatedOnThrone = false;
+        }
+      } else {
+        boss.pos.set(0, 3.55, -600.8);
+      }
+      boss.mesh.position.copy(boss.pos);
+      CharacterBuilder.animateCharacter(boss.mesh, delta, false, true, time);
+      this.updateClothForCharacter(boss.mesh, delta, time);
+      if (!boss.active || boss.seated) return;
+    }
 
     if (!boss.active) {
       boss.mesh.position.copy(boss.pos);
@@ -3453,7 +3505,16 @@ class DoomsdayGame {
     }
     if (inCutscene) {
       window.CutsceneDirector.update(rawDelta, elapsed, this);
-      if (this.doomBoss && this.doomBoss.mesh && this.doomBoss.mesh.userData.bossIntroTimer > 0) {
+      if (this.doomBoss && this.doomBoss.mesh) {
+        if (this.doomBoss.rising) {
+          this.doomBoss.riseProgress = Math.min(1.0, (this.doomBoss.riseProgress || 0) + rawDelta * 0.55);
+          this.doomBoss.mesh.userData.throneRiseProgress = this.doomBoss.riseProgress;
+          const p = this.doomBoss.riseProgress;
+          this.doomBoss.pos.x = 0;
+          this.doomBoss.pos.y = THREE.MathUtils.lerp(3.55, 0.0, p);
+          this.doomBoss.pos.z = THREE.MathUtils.lerp(-600.8, -588.0, p);
+          this.doomBoss.mesh.position.copy(this.doomBoss.pos);
+        }
         CharacterBuilder.animateCharacter(this.doomBoss.mesh, rawDelta, false, true, elapsed);
         this.updateClothForCharacter(this.doomBoss.mesh, rawDelta, elapsed);
       }

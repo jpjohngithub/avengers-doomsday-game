@@ -28,6 +28,12 @@ class LatveriaWorld {
       { x: 560, z: 540, r: 34, deep: 0x0c3d59, shallow: 0x7dd3fc, pierDir: -1, waterY: -0.45, baseY: 0.0 },
       { x: -175, z: -265, r: 26, deep: 0x0d4459, shallow: 0x67e8f9, pierDir: 1, waterY: -0.45, baseY: 0.0 }
     ];
+    // Waterfall plunge pools: x/z is the impact point, depth is the carvature
+    this._waterfallPools = [
+      { x: -65, z: -114.5, r: 13, depth: 3.6 },
+      { x: 65, z: -114.5, r: 13, depth: 3.6 }
+    ];
+    this.arenaPads = [];
     this.init();
   }
 
@@ -225,7 +231,40 @@ class LatveriaWorld {
       const dRiv = Math.abs(z - riverCenter);
       if (dRiv < 26) {
         const edgeBridge = Math.abs(x) <= 21 ? this._smoothstep(15.6, 21.0, Math.abs(x)) : 1.0;
-        return -(1.0 - this._smoothstep(10, 26, dRiv)) * 4.4 * edgeBridge;
+        const riverBed = -(1.0 - this._smoothstep(10, 26, dRiv)) * 4.4 * edgeBridge;
+        return Math.min(riverBed, this._poolBed(x, z));
+      }
+    }
+
+    // 2b. Plunge pools at the foot of the riverside waterfalls (outside the
+    //     channel too, so the basin closes smoothly instead of ending in a wall)
+    {
+      const pb = this._poolBed(x, z);
+      if (pb < -0.01) return pb;
+    }
+
+    // 2c. Sentinel Crater / Trask Foundry Volcanic Magma Caldera (center x: 330, z: 30)
+    const dMagma = Math.hypot(x - 330, z - 30);
+    if (dMagma < 108) {
+      if (dMagma <= 44) {
+        return 0.0;
+      }
+      const innerSlope = this._smoothstep(44, 52, dMagma);
+      const outerSlope = 1.0 - this._smoothstep(86, 98, dMagma);
+      const basinFactor = innerSlope * outerSlope;
+      if (basinFactor > 0.001) {
+        return -2.4 * basinFactor;
+      }
+    }
+
+    // 2d. Elevated Boss Arena Platforms & Dais Surfaces (Pés e pernas 100% sobre o piso)
+    if (this.arenaPads) {
+      for (let i = 0; i < this.arenaPads.length; i++) {
+        const ap = this.arenaPads[i];
+        const dist = Math.hypot(x - ap.x, z - ap.z);
+        if (dist <= ap.r) {
+          if (ap.topY !== undefined) return ap.topY;
+        }
       }
     }
 
@@ -238,6 +277,67 @@ class LatveriaWorld {
     }
 
     return 0.0;
+  }
+
+  // Leito que acompanha exatamente a funcao analitica de altura. Cobre a
+  // malha grosseira do terreno e garante que a agua nunca mostre brecha na
+  // borda: onde a profundidade e zero o leito fica acima da superficie.
+  buildWaterBedMesh(geo, waterY, heightFn, ox, oz, tint = 0x4b5f56) {
+    if (!this._waterBedMat) {
+      this._waterBedMat = this.mat(tint, { roughness: 0.95, flatShading: false });
+      this._waterBedWet = this.mat(0x2f4a48, { roughness: 0.88 });
+    }
+    const bedGeo = geo.clone();
+    const p = bedGeo.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const gy = heightFn(p.getX(i) + ox, p.getZ(i) + oz);
+      p.setY(i, Math.min(gy - 0.04, waterY - 0.02));
+    }
+    p.needsUpdate = true;
+    bedGeo.computeVertexNormals();
+    const bed = new THREE.Mesh(bedGeo, this._waterBedMat);
+    bed.position.set(ox, 0, oz);
+    bed.receiveShadow = false;
+    bed.renderOrder = -1;
+    return bed;
+  }
+
+  buildMagmaBedMesh(geo, magmaY, heightFn, ox, oz) {
+    if (!this._magmaBedMat) {
+      this._magmaBedMat = this.mat(0x1a0f0d, {
+        roughness: 0.96,
+        flatShading: true,
+        emissive: 0x3d0c04,
+        emissiveIntensity: 0.45,
+        rimColor: 0xf97316,
+        rimStrength: 0.5
+      });
+    }
+    const bedGeo = geo.clone();
+    const p = bedGeo.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const gy = heightFn(p.getX(i) + ox, p.getZ(i) + oz);
+      p.setY(i, Math.min(gy - 0.06, magmaY - 0.02));
+    }
+    p.needsUpdate = true;
+    bedGeo.computeVertexNormals();
+    const bed = new THREE.Mesh(bedGeo, this._magmaBedMat);
+    bed.position.set(ox, 0, oz);
+    bed.receiveShadow = false;
+    bed.renderOrder = -1;
+    return bed;
+  }
+
+  _poolBed(x, z) {
+    for (let w = 0; w < this._waterfallPools.length; w++) {
+      const wp = this._waterfallPools[w];
+      const d = Math.hypot(x - wp.x, z - wp.z);
+      if (d < wp.r) {
+        const pb = 1.0 - this._smoothstep(wp.r * 0.3, wp.r, d);
+        if (pb > 0.001) return -wp.depth * pb;
+      }
+    }
+    return 0;
   }
 
   getSupportHeight(x, z, currY = 0) {
@@ -448,9 +548,11 @@ class LatveriaWorld {
 
       // Natural gravel shoreline & deep underwater slate bed
       const wY = this.getWaterLevel(vx, vz, -10);
-      if (wY > -900 && vy <= wY + 0.5) {
-        const cSand = new THREE.Color(0x6d6854);
-        tmpC.lerp(cSand, 0.55);
+      if (wY > -900 && vy <= wY + 0.9) {
+        const cSand = new THREE.Color(0xa8956d);
+        const cWetSand = new THREE.Color(0x8a7a5c);
+        tmpC.lerp(cSand, 0.62 * (1.0 - this._smoothstep(wY + 0.9, wY + 0.15, vy)));
+        if (vy < wY + 0.25) tmpC.lerp(cWetSand, 0.55);
         if (vy < wY) tmpC.lerp(cBed, this._smoothstep(wY, wY - 2.0, vy) * 0.96);
       }
 
@@ -476,8 +578,8 @@ class LatveriaWorld {
 
     // Latver River (Extended 2000m Meander-Matched Ribbon Mesh with river flow mode)
     if (typeof CustomShaders.createWaterMaterial === 'function') {
-      const riverMat = CustomShaders.createWaterMaterial(0x09304d, 0x38bdf8, { mode: 'river' });
-      const riverGeo = new THREE.PlaneGeometry(2000, 38, 240, 16);
+      const riverMat = CustomShaders.createWaterMaterial(0x09304d, 0x38bdf8, { mode: 'river', depthRef: 4.0 });
+      const riverGeo = new THREE.PlaneGeometry(2000, 56, 260, 26);
       riverGeo.rotateX(-Math.PI / 2);
       const rPos = riverGeo.attributes.position;
       for (let i = 0; i < rPos.count; i++) {
@@ -487,6 +589,15 @@ class LatveriaWorld {
         rPos.setZ(i, centerZ + rz);
       }
       riverGeo.computeVertexNormals();
+      // Bake real depth so the surface dissolves into the banks
+      if (CustomShaders.applyWaterDepth) {
+        CustomShaders.applyWaterDepth(riverGeo, -0.85, (x, z) => this.getGroundHeight(x, z));
+        riverMat.uniforms.uHasDepth.value = 1;
+      }
+      // Leito aderente (mesma malha da agua) — tampa qualquer brecha de borda
+      if (this.buildWaterBedMesh) {
+        this.scene.add(this.buildWaterBedMesh(riverGeo, -0.85, (x, z) => this.getGroundHeight(x, z), 0, 0));
+      }
       const river = new THREE.Mesh(riverGeo, riverMat);
       river.position.set(0, -0.85, 0);
       this.scene.add(river);
@@ -556,7 +667,7 @@ class LatveriaWorld {
 
   buildImperialAvenueAndBridge() {
     const cobbleTex = ProceduralTextures.createCobblestoneTexture();
-    const roadMat = this.mat(0xffffff, { map: cobbleTex, mapScale: [1, 16], roughness: 0.72, rimStrength: 0.16 });
+    const roadMat = this.mat(0xffffff, { map: cobbleTex, mapScale: [4, 56], roughness: 0.72, rimStrength: 0.16 });
     const stoneMat = this.mat(0x4b556b, { map: ProceduralTextures.createGothicStoneTexture(), mapScale: [2, 2], roughness: 0.78 });
     const goldMat = this.mat(0xd4a848, { metalness: 0.85, roughness: 0.28, rimColor: 0xfef08a });
 
@@ -1039,6 +1150,11 @@ class LatveriaWorld {
     altarRing.rotation.x = Math.PI / 2;
     altarRing.position.set(0, baseY + 0.14, -599);
     this.scene.add(dais1, dais2, dais3, altarRing);
+    this.arenaPads.push(
+      { x: 0, z: -599, r: 12.5, topY: baseY + 0.75 },
+      { x: 0, z: -600, r: 9.2, topY: baseY + 1.50 },
+      { x: 0, z: -601.2, r: 6.0, topY: baseY + 2.12 }
+    );
 
     const throne = new THREE.Group();
     throne.position.set(0, baseY + 2.1, -601.5);
@@ -1063,7 +1179,10 @@ class LatveriaWorld {
     throneCrest.position.set(0, 8.2, -0.85);
     throne.add(seat, cushion, throneCrest);
     this.scene.add(throne);
-    this.addCollider(0, -601.5, 4.8, 4.2, 11, baseY);
+    // Colisor rígido no espaldar e laterais do trono (impede atravessar o encosto)
+    this.addCollider(0, -602.4, 4.2, 1.8, 11, baseY + 2.1);
+    this.addCollider(-1.9, -601.5, 0.9, 3.1, 4.2, baseY + 2.1);
+    this.addCollider(1.9, -601.5, 0.9, 3.1, 4.2, baseY + 2.1);
     this.animatedObjects.push({ type: 'spin', mesh: throneCrest, speed: 1.4 });
 
     // Colossal Doom Mask Effigy & Twin Floating Emerald Monoliths framing the Throne

@@ -265,6 +265,22 @@
       return geo;
     };
 
+    // Depth baker: measures how many metres of water sit above the bed at every
+    // vertex, so the surface can fade out exactly at the real shoreline instead
+    // of ending in a hard cut across the grass.
+    CustomShaders.applyWaterDepth = function (geo, waterY, heightFn, ox = 0, oz = 0) {
+      const pos = geo.attributes.position;
+      const arr = new Float32Array(pos.count);
+      let maxD = 0.001;
+      for (let i = 0; i < pos.count; i++) {
+        const d = Math.max(0, waterY - heightFn(pos.getX(i) + ox, pos.getZ(i) + oz));
+        arr[i] = d;
+        if (d > maxD) maxD = d;
+      }
+      geo.setAttribute('aDepth', new THREE.BufferAttribute(arr, 1));
+      return maxD;
+    };
+
     CustomShaders.createWaterMaterial = function (deepHex = 0x0a3250, shallowHex = 0x22d3ee, opts = {}) {
       const isRiver = opts.mode === 'river' ? 1.0 : 0.0;
       return new THREE.ShaderMaterial({
@@ -278,29 +294,35 @@
           uFogFar: GLOBAL_LIGHT_UNIFORMS.uFogFar,
           uFogColorHorizon: GLOBAL_LIGHT_UNIFORMS.uFogColorHorizon,
           uSunDir: { value: new THREE.Vector3(-0.52, 0.74, 0.43).normalize() },
-          uMode: { value: isRiver }
+          uMode: { value: isRiver },
+          uHasDepth: { value: 0 },
+          uDepthRef: { value: opts.depthRef || 3.2 }
         },
         transparent: true,
-        depthWrite: true,
+        depthWrite: false,
         polygonOffset: true,
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -1,
         side: THREE.DoubleSide,
         vertexShader: `
+          attribute float aDepth;
           uniform float uTime;
           uniform float uMode;
+          uniform float uHasDepth;
           varying vec3 vWorldPos;
           varying float vEdge;
           varying float vWave;
+          varying float vDepth;
           void main() {
             float edge = uMode > 0.5 ? abs(uv.y - 0.5) * 2.0 : uv.x;
             vEdge = clamp(edge, 0.0, 1.0);
-            float shoreDamp = smoothstep(1.0, 0.70, vEdge);
+            vDepth = mix(1.8, aDepth, uHasDepth);
+            float shoreDamp = smoothstep(0.0, 1.1, vDepth);
             vec4 wp = modelMatrix * vec4(position, 1.0);
-            float flow = uMode > 0.5 ? uTime * 2.1 : uTime * 1.6;
-            float w1 = sin(wp.x * 0.19 + wp.z * 0.14 + flow) * 0.075;
-            float w2 = cos(wp.x * 0.34 - wp.z * 0.27 - uTime * 1.9) * 0.045;
-            float w3 = sin((wp.x + wp.z) * 0.58 + uTime * 2.5) * 0.022;
+            float flow = uMode > 0.5 ? uTime * 2.1 : uTime * 1.5;
+            float w1 = sin(wp.x * 0.21 + wp.z * 0.13 + flow) * 0.055;
+            float w2 = cos(wp.x * 0.37 - wp.z * 0.29 - uTime * 1.9) * 0.032;
+            float w3 = sin((wp.x + wp.z) * 0.61 + uTime * 2.4) * 0.014;
             float w = (w1 + w2 + w3) * shoreDamp;
             wp.y += w;
             vWave = w;
@@ -319,14 +341,15 @@
           uniform vec3 uFogColorHorizon;
           uniform vec3 uSunDir;
           uniform float uMode;
+          uniform float uDepthRef;
           varying vec3 vWorldPos;
           varying float vEdge;
           varying float vWave;
+          varying float vDepth;
 
           float hash(vec2 p) {
             return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
           }
-
           float noise(vec2 p) {
             vec2 i = floor(p);
             vec2 f = fract(p);
@@ -337,15 +360,15 @@
               f.y
             );
           }
-
           float fbmWater(vec2 p) {
-            return noise(p) * 0.62 + noise(p * 2.17 + vec2(7.3, -4.1)) * 0.38;
+            return noise(p) * 0.58 + noise(p * 2.17 + vec2(7.3, -4.1)) * 0.28 + noise(p * 4.41 - vec2(2.7, 5.1)) * 0.14;
           }
 
           void main() {
+            float depth = max(vDepth, 0.0);
             vec2 p = vWorldPos.xz;
             float t = uTime;
-            vec2 flowBias = uMode > 0.5 ? vec2(-t * 1.45, 0.0) : vec2(t * 0.22, t * 0.16);
+            vec2 flowBias = uMode > 0.5 ? vec2(-t * 1.6, 0.0) : vec2(t * 0.16, t * 0.11);
 
             // 4 irrational directional swells + 2 FBM ripple octaves (zero tiling stripes)
             vec2 d1 = normalize(vec2(0.87, 0.49));
@@ -353,84 +376,186 @@
             vec2 d3 = normalize(vec2(0.31, -0.95));
             vec2 d4 = normalize(vec2(-0.77, -0.64));
 
-            float a1 = dot(p + flowBias * 0.4, d1) * 0.39 + t * 1.9;
-            float a2 = dot(p + flowBias * 0.6, d2) * 0.78 - t * 1.7;
-            float a3 = dot(p, d3) * 1.43 + t * 2.4;
-            float a4 = dot(p, d4) * 2.71 - t * 3.1;
+            float a1 = dot(p + flowBias * 0.4, d1) * 0.34 + t * 1.55;
+            float a2 = dot(p + flowBias * 0.6, d2) * 0.71 - t * 1.35;
+            float a3 = dot(p, d3) * 1.37 + t * 2.15;
+            float a4 = dot(p, d4) * 2.63 - t * 2.9;
 
-            vec2 grad = d1 * cos(a1) * 0.13
-                      + d2 * cos(a2) * 0.09
-                      + d3 * cos(a3) * 0.055
-                      + d4 * cos(a4) * 0.030;
+            vec2 grad = d1 * cos(a1) * 0.085
+                      + d2 * cos(a2) * 0.062
+                      + d3 * cos(a3) * 0.038
+                      + d4 * cos(a4) * 0.022;
 
-            float eps = 0.22;
-            vec2 fp1 = p * 0.55 + flowBias;
-            vec2 fp2 = p * 1.25 - flowBias * 0.85;
-            float nC = fbmWater(fp1) * 0.65 + fbmWater(fp2) * 0.35;
-            float nX = fbmWater(fp1 + vec2(eps, 0.0)) * 0.65 + fbmWater(fp2 + vec2(eps, 0.0)) * 0.35;
-            float nZ = fbmWater(fp1 + vec2(0.0, eps)) * 0.65 + fbmWater(fp2 + vec2(0.0, eps)) * 0.35;
-            grad += vec2((nX - nC), (nZ - nC)) / eps * 0.12;
+            float eps = 0.25;
+            vec2 fp1 = p * 0.42 + flowBias;
+            vec2 fp2 = p * 1.05 - flowBias * 0.8;
+            float nC = fbmWater(fp1) * 0.62 + fbmWater(fp2) * 0.38;
+            float nX = fbmWater(fp1 + vec2(eps, 0.0)) * 0.62 + fbmWater(fp2 + vec2(eps, 0.0)) * 0.38;
+            float nZ = fbmWater(fp1 + vec2(0.0, eps)) * 0.62 + fbmWater(fp2 + vec2(0.0, eps)) * 0.38;
+            grad += vec2((nX - nC), (nZ - nC)) / eps * 0.10;
+
+            // Calm the surface near the bank: shallow water is glassy
+            float calm = smoothstep(0.0, 1.4, depth);
+            grad *= mix(0.35, 1.0, calm);
 
             vec3 N = normalize(vec3(-grad.x, 1.0, -grad.y));
             vec3 V = normalize(cameraPosition - vWorldPos);
             float NdotV = clamp(dot(N, V), 0.001, 1.0);
 
-            // Beer-Lambert optical absorption from shore (shallow) to center (deep)
-            float depthAmt = smoothstep(0.0, 0.72, 1.0 - vEdge);
-            float beer = 1.0 - exp(-depthAmt * 3.4);
+            // Beer-Lambert absorption: clear at the shore, opaque in the middle
+            float beer = 1.0 - exp(-depth * (0.95 / max(uDepthRef, 0.6)));
+            float depthN = clamp(depth / max(uDepthRef, 0.6), 0.0, 1.0);
 
             // Refracted underwater caustics in shallow & mid zones
-            vec2 cUv1 = p * 0.28 + grad * 0.9 + flowBias * 0.55;
-            vec2 cUv2 = p * 0.33 - grad * 0.7 - vec2(t * 0.18, -t * 0.22);
-            float c1 = 1.0 - abs(noise(cUv1 * 2.1) * 2.0 - 1.0);
-            float c2 = 1.0 - abs(noise(cUv2 * 2.4) * 2.0 - 1.0);
-            float caustics = pow(clamp(c1 * c2, 0.0, 1.0), 2.2) * 1.85;
+            vec2 cUv1 = p * 0.26 + grad * 0.8 + flowBias * 0.5;
+            vec2 cUv2 = p * 0.31 - grad * 0.6 - vec2(t * 0.16, -t * 0.2);
+            float c1 = 1.0 - abs(noise(cUv1 * 2.0) * 2.0 - 1.0);
+            float c2 = 1.0 - abs(noise(cUv2 * 2.3) * 2.0 - 1.0);
+            float caustics = pow(clamp(c1 * c2, 0.0, 1.0), 2.0) * 1.55;
 
-            vec3 shallowBed = mix(vec3(0.10, 0.58, 0.68), uShallow, 0.72);
-            vec3 deepTone = mix(uDeep * 0.85, vec3(0.03, 0.22, 0.42), 0.45);
+            // Bed seen through the shallow water, then the deep body colour
+            vec3 shallowBed = mix(vec3(0.16, 0.42, 0.40), uShallow * 0.75, 0.5);
+            vec3 deepTone = mix(uDeep * 0.7, vec3(0.02, 0.15, 0.30), 0.55);
             vec3 L = normalize(uSunDir);
-            float sss = pow(clamp(dot(V, -L), 0.0, 1.0), 3.0) * max(0.0, N.y) * 0.42;
+            float sss = pow(clamp(dot(V, -L), 0.0, 1.0), 3.0) * max(0.0, N.y) * 0.35;
             vec3 bodyCol = mix(shallowBed, deepTone, beer);
-            bodyCol += vec3(0.28, 0.92, 1.0) * caustics * (1.0 - beer * 0.55) * 0.68;
-            bodyCol += uShallow * sss;
+            bodyCol += vec3(0.30, 0.95, 1.0) * caustics * (1.0 - beer * 0.6) * 0.5 * calm;
+            bodyCol += uShallow * sss * calm;
 
             // Live biome sky reflection + Schlick Fresnel (IOR 1.333)
-            float fresnel = 0.022 + 0.978 * pow(1.0 - NdotV, 4.6);
+            float fresnel = 0.02 + 0.978 * pow(1.0 - NdotV, 4.6);
             vec3 R = reflect(-V, N);
             vec3 skyHorizon = mix(uFogColorHorizon, uSkyColor * 1.15, 0.42);
             vec3 skyZenith = uSkyColor * 1.25;
             vec3 skyReflect = mix(skyHorizon, skyZenith, smoothstep(-0.08, 0.75, R.y));
-            skyReflect = mix(skyReflect, vec3(0.16, 0.50, 0.85), 0.35);
+            skyReflect = mix(skyReflect, vec3(0.20, 0.56, 0.88), 0.30);
 
             // Dual-lobe GGX sun specular glitter
             vec3 H = normalize(V + L);
             float NdotH = clamp(dot(N, H), 0.0, 1.0);
-            float specSharp = pow(NdotH, 260.0) * 4.2;
-            float specBroad = pow(NdotH, 32.0) * 0.55;
-            vec3 specular = (specSharp + specBroad) * mix(uSunColor, vec3(1.0, 0.98, 0.92), 0.5);
+            float specSharp = pow(NdotH, 300.0) * 4.6;
+            float specBroad = pow(NdotH, 38.0) * 0.42;
+            vec3 specular = (specSharp + specBroad) * mix(uSunColor, vec3(1.0, 0.98, 0.92), 0.5) * calm;
 
-            // Animated lapping shoreline foam + subtle sharpest crest whitecaps
-            float shoreBand = smoothstep(0.86, 0.99, vEdge);
-            float shoreNoise = noise(p * 0.65 + flowBias * 0.4);
-            float shoreRip = sin(vEdge * 28.0 - t * 3.1 + shoreNoise * 3.8) * 0.5 + 0.5;
-            float shoreFoam = shoreBand * smoothstep(0.32, 0.85, shoreRip * 0.75 + shoreNoise * 0.45);
-            float crestFoam = smoothstep(0.38, 0.54, length(grad) + max(0.0, vWave) * 1.05) * 0.22;
-            float foam = clamp(shoreFoam * 0.88 + crestFoam, 0.0, 1.0);
+            // Shoreline foam band driven by real water depth
+            float shoreBand = 1.0 - smoothstep(0.02, 1.05, depth);
+            float shoreNoise = noise(p * 0.75 + flowBias * 0.4);
+            float lap = sin(depth * 9.0 - t * 2.6 + shoreNoise * 5.0) * 0.5 + 0.5;
+            float shoreFoam = shoreBand * smoothstep(0.30, 0.85, lap * 0.7 + shoreNoise * 0.5);
+            float crestFoam = smoothstep(0.30, 0.46, length(grad)) * 0.14 * calm;
+            float foam = clamp(shoreFoam * 0.85 + crestFoam, 0.0, 1.0);
 
-            vec3 finalCol = mix(bodyCol, skyReflect, fresnel * 0.62) + specular;
-            finalCol = mix(finalCol, vec3(0.93, 0.98, 1.0), foam * 0.78);
+            vec3 finalCol = mix(bodyCol, skyReflect, fresnel * 0.72) + specular;
+            finalCol = mix(finalCol, vec3(0.94, 0.99, 1.0), foam * 0.72);
 
             // Atmospheric distance fog
             float d = length(cameraPosition - vWorldPos);
             float fogFactor = smoothstep(uFogNear, uFogFar, d);
             finalCol = mix(finalCol, uFogColorHorizon, fogFactor);
 
-            float shoreFeather = smoothstep(1.0, 0.965, vEdge);
-            float alpha = clamp(mix(0.64, 0.95, beer) + fresnel * 0.22 + foam * 0.35, 0.58, 0.98) * shoreFeather;
+            // Water fades out as the bed reaches the surface: no hard edge
+            float shoreline = smoothstep(0.0, 0.55, depth);
+            float alpha = clamp(mix(0.30, 0.94, beer) + fresnel * 0.18 + foam * 0.40, 0.0, 0.97) * shoreline;
+            if (alpha < 0.004) discard;
             gl_FragColor = vec4(finalCol, alpha);
           }
         `
       });
+    };
+
+    // Cascading waterfall sheet: attached to a real cliff, arcing out at the
+    // base, with vertical flow streaks, foam lip and dissolving bottom edge.
+    CustomShaders.createWaterfallMaterial = function (opts = {}) {
+      return new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: GLOBAL_LIGHT_UNIFORMS.uTime,
+          uFogNear: GLOBAL_LIGHT_UNIFORMS.uFogNear,
+          uFogFar: GLOBAL_LIGHT_UNIFORMS.uFogFar,
+          uFogColorHorizon: GLOBAL_LIGHT_UNIFORMS.uFogColorHorizon,
+          uSpeed: { value: opts.speed || 2.1 },
+          uTint: { value: new THREE.Color(opts.tint || 0xbfe9ff) }
+        },
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        vertexShader: `
+          uniform float uTime;
+          varying vec2 vUv;
+          varying float vT;
+          varying vec3 vWorldPos;
+          void main() {
+            vUv = uv;
+            vec3 pos = position;
+            float t = 1.0 - uv.y; // 0 at the lip, 1 at the plunge pool
+            vT = t;
+            pos.x += sin(uv.y * 9.0 + uTime * 3.0) * 0.06 * t;
+            pos.z += sin(uv.y * 6.0 - uTime * 2.2) * 0.09 * t;
+            vec4 wp = modelMatrix * vec4(pos, 1.0);
+            vWorldPos = wp.xyz;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uSpeed;
+          uniform vec3 uTint;
+          uniform float uFogNear;
+          uniform float uFogFar;
+          uniform vec3 uFogColorHorizon;
+          varying vec2 vUv;
+          varying float vT;
+          varying vec3 vWorldPos;
+
+          float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+          float noise(vec2 p) {
+            vec2 i = floor(p); vec2 f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                       mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+          }
+          void main() {
+            float t = uTime * uSpeed;
+            // Vertical ribbons running down the sheet
+            float s1 = noise(vec2(vUv.x * 9.0, vUv.y * 3.2 + t * 1.05));
+            float s2 = noise(vec2(vUv.x * 21.0, vUv.y * 7.0 + t * 1.85));
+            float streaks = smoothstep(0.28, 0.85, s1 * 0.62 + s2 * 0.38);
+            // Fall speeds up as it drops
+            float speed = fract(vUv.y * 5.0 + t * (0.9 + t * 0.0));
+            float bands = smoothstep(0.35, 0.95, speed);
+            float foam = clamp(streaks * 0.65 + bands * 0.35, 0.0, 1.0);
+
+            vec3 body = mix(vec3(0.16, 0.52, 0.72), vec3(0.72, 0.92, 1.0), foam);
+            body = mix(body, uTint, 0.25 * foam);
+
+            // White lip at the top, thick spray at the bottom
+            float lip = smoothstep(0.86, 1.0, vUv.y);
+            float splash = 1.0 - smoothstep(0.0, 0.18, vUv.y);
+            body = mix(body, vec3(0.97, 0.99, 1.0), lip * 0.6 + splash * 0.75 * (0.6 + noise(vec2(vUv.x * 12.0, t * 2.0)) * 0.4));
+
+            float edge = smoothstep(0.0, 0.16, vUv.x) * smoothstep(1.0, 0.84, vUv.x);
+            float topFade = smoothstep(0.0, 0.06, vUv.y);
+            float bottomFade = smoothstep(0.0, 0.05, vUv.y);
+            float alpha = edge * topFade * mix(0.55, 0.95, foam) * mix(1.0, bottomFade, 0.6);
+
+            float d = length(cameraPosition - vWorldPos);
+            body = mix(body, uFogColorHorizon, smoothstep(uFogNear, uFogFar, d) * 0.5);
+            if (alpha < 0.01) discard;
+            gl_FragColor = vec4(body, alpha);
+          }
+        `
+      });
+    };
+
+    // Soft radial puff used for waterfall mist
+    CustomShaders.mistTexture = function () {
+      return memoTex('mistPuff_v1', () => makeCanvasTex(64, (ctx, s) => {
+        const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+        g.addColorStop(0, 'rgba(235,248,255,0.85)');
+        g.addColorStop(0.45, 'rgba(200,235,250,0.35)');
+        g.addColorStop(1, 'rgba(200,235,250,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, s, s);
+      }, 1));
     };
 
     CustomShaders.createMagmaMaterial = function () {

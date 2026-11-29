@@ -240,6 +240,7 @@ class LatveriaWorldV2 extends LatveriaWorld {
 
       if (!this.canPlaceProp(gx, gz, 1.4)) continue;
       if (Math.hypot(gx + 135, gz - 228) < 28) continue;
+      if (Math.hypot(gx - 330, gz - 30) < 118) continue; // Nunca spawnar grama na caldeira de lava
 
       const gy = this.getGroundHeight(gx, gz);
       if (gy < -0.15) continue;
@@ -284,6 +285,7 @@ class LatveriaWorldV2 extends LatveriaWorld {
 
       if (!this.canPlaceProp(fx, fz, 1.3)) continue;
       if (Math.hypot(fx + 135, fz - 228) < 26) continue;
+      if (Math.hypot(fx - 330, fz - 30) < 118) continue; // Nunca spawnar flores na caldeira de lava
       const fy = this.getGroundHeight(fx, fz);
       if (fy < -0.15) continue;
 
@@ -614,31 +616,122 @@ class LatveriaWorldV2 extends LatveriaWorld {
     }
   }
 
-  // 6. CASTELO DE DOOM 2.0 (ESTÁTUA COLOSSAL E HOLOFOTES)
+  // 6. CASTELO DE DOOM 2.0 (ESTÁTUA COLOSSAL DO SOBERANO, MURALHAS GÓTICAS E HOLOFOTES)
   buildV2CastleDoomEnhancements() {
-    const darkIronMat = this.mat(0x0f172a, { metalness: 0.95, roughness: 0.22 });
-    const goldMat = this.mat(0xf59e0b, { metalness: 0.88, roughness: 0.25 });
+    const darkIronMat = this.mat(0x0f172a, { metalness: 0.92, roughness: 0.24, rimColor: 0x34d399, rimStrength: 0.35 });
+    const gothicStoneMat = this.mat(0x1e293b, { map: ProceduralTextures.createGothicStoneTexture(), roughness: 0.78, flatShading: true });
+    const goldMat = this.mat(0xd97706, { metalness: 0.90, roughness: 0.20, rimColor: 0xfef08a });
     const emeraldCoreMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+    const capeEmeraldMat = this.mat(0x064e3b, { roughness: 0.58, rimColor: 0x34d399 });
+    const bannerGreenMat = this.mat(0x065f46, { roughness: 0.65, side: THREE.DoubleSide });
 
-    // Estátua de Bronze de 18m do Dr. Destino (z = -395)
-    const statueBase = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 5.5, 5.0, 10), darkIronMat);
-    statueBase.position.set(0, 2.5, -395);
-    const statueTorso = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 1.8, 8.5, 8), goldMat);
-    statueTorso.position.set(0, 9.0, -395);
-    const statueHead = new THREE.Mesh(new THREE.OctahedronGeometry(1.6, 1), goldMat);
-    statueHead.position.set(0, 14.5, -395);
-    const statueMask = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.6), darkIronMat);
-    statueMask.position.set(0, 14.5, -393.4);
-    const statueEyes = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.25), emeraldCoreMat);
-    statueEyes.position.set(0, 14.8, -393.3);
+    const statueGrp = new THREE.Group();
+    statueGrp.position.set(0, 0, -395);
 
-    this.addV2(statueBase);
-    this.addV2(statueTorso);
-    this.addV2(statueHead);
-    this.addV2(statueMask);
-    this.addV2(statueEyes);
-    this.addCollider(0, -395, 9.5, 9.5, 18);
+    // Pedestal monumental em degraus chanfrados com anéis de bronze
+    const step1 = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.8, 1.4, 8), darkIronMat);
+    step1.position.y = 0.7;
+    const step2 = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.8, 1.6, 8), gothicStoneMat);
+    step2.position.y = 2.2;
+    const step3 = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.8, 1.4, 8), darkIronMat);
+    step3.position.y = 3.7;
+    const trimRing = new THREE.Mesh(new THREE.TorusGeometry(3.6, 0.22, 6, 16), goldMat);
+    trimRing.rotation.x = Math.PI / 2;
+    trimRing.position.y = 4.4;
+    statueGrp.add(step1, step2, step3, trimRing);
+
+    // Pernas monumentais blindadas em postura de soberania
+    [-0.95, 0.95].forEach(sx => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.85, 4.8, 8), darkIronMat);
+      leg.position.set(sx, 6.8, 0.05);
+      const knee = new THREE.Mesh(new THREE.SphereGeometry(0.78, 8, 8), goldMat);
+      knee.position.set(sx, 7.8, 0.45);
+      knee.scale.set(1.0, 1.0, 0.6);
+      statueGrp.add(leg, knee);
+    });
+
+    // Tronco e couraça de titânio esculpida
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 1.8, 5.4, 8), darkIronMat);
+    torso.position.set(0, 11.5, 0);
+    torso.scale.set(1.15, 1.0, 0.88);
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.05, 0.75, 8), goldMat);
+    belt.position.set(0, 9.2, 0);
+    const buckle = new THREE.Mesh(new THREE.OctahedronGeometry(0.85, 0), goldMat);
+    buckle.scale.set(1.0, 1.3, 0.4);
+    buckle.position.set(0, 9.2, 1.7);
+    statueGrp.add(torso, belt, buckle);
+
+    // Peitoral ornamental com medalhões e corrente de ouro da capa
+    const chain = new THREE.Mesh(new THREE.TorusGeometry(1.85, 0.16, 6, 12, Math.PI), goldMat);
+    chain.position.set(0, 13.2, 1.4);
+    chain.rotation.z = Math.PI;
+    const medL = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.24, 8), goldMat);
+    medL.rotation.x = Math.PI / 2;
+    medL.position.set(-1.65, 13.2, 1.3);
+    const medR = medL.clone();
+    medR.position.x = 1.65;
+    statueGrp.add(chain, medL, medR);
+
+    // Capa monumental de Dr. Destino (volumétrica com dobras góticas)
+    const capeGeo = new THREE.CylinderGeometry(2.4, 4.6, 9.8, 10, 1, true, -Math.PI * 0.78, Math.PI * 1.56);
+    const cape = new THREE.Mesh(capeGeo, capeEmeraldMat);
+    cape.position.set(0, 9.6, -0.6);
+    statueGrp.add(cape);
+
+    // Braço direito erguido para a frente empunhando o Orbe Arcano do Multiverso
+    const armR1 = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.6, 3.2, 8), darkIronMat);
+    armR1.position.set(2.4, 12.8, 1.1);
+    armR1.rotation.set(-0.85, 0, -0.35);
+    const gauntletR = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.1, 1.3), goldMat);
+    gauntletR.position.set(3.1, 14.1, 2.7);
+    const arcaneOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.92, 1), emeraldCoreMat);
+    arcaneOrb.position.set(3.1, 15.2, 2.7);
+    statueGrp.add(armR1, gauntletR, arcaneOrb);
+    this.animatedObjects.push({ type: 'spin', mesh: arcaneOrb, speed: 2.2 });
+
+    // Braço esquerdo na cintura em postura imponente
+    const armL1 = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.6, 3.2, 8), darkIronMat);
+    armL1.position.set(-2.5, 11.2, 0.2);
+    armL1.rotation.set(0.18, 0, 0.58);
+    const gauntletL = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.0, 1.1), goldMat);
+    gauntletL.position.set(-2.0, 9.6, 0.6);
+    statueGrp.add(armL1, gauntletL);
+
+    // Cabeça, Capuz Gótico e Máscara esculpida
+    const hood = new THREE.Mesh(new THREE.ConeGeometry(2.1, 3.8, 8), capeEmeraldMat);
+    hood.position.set(0, 15.6, -0.2);
+    hood.rotation.x = -0.14;
+    const mask = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.05, 2.2, 6), darkIronMat);
+    mask.position.set(0, 14.6, 0.65);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.35, 0.6), darkIronMat);
+    brow.position.set(0, 15.1, 1.25);
+    brow.rotation.x = 0.25;
+    [-0.42, 0.42].forEach(ex => {
+      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.22), emeraldCoreMat);
+      eye.position.set(ex, 14.85, 1.28);
+      statueGrp.add(eye);
+    });
+    statueGrp.add(hood, mask, brow);
+    this.addV2(statueGrp);
+    this.addCollider(0, -395, 7.2, 7.2, 18);
     this.swingAnchors.push(new THREE.Vector3(0, 16.5, -395));
+
+    // 4 Estandartes Imperiais ao longo da calçada da ponte do fosso
+    [-30, 30].forEach(sx => {
+      [-425, -465].forEach(sz => {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 14, 8), darkIronMat);
+        pole.position.set(sx, 7.0, sz);
+        const finial = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), goldMat);
+        finial.position.set(sx, 14.2, sz);
+        const banner = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 7.5), bannerGreenMat);
+        banner.position.set(sx - Math.sign(sx) * 1.25, 9.8, sz);
+        banner.rotation.y = Math.sign(sx) * Math.PI / 2;
+        this.addV2(pole);
+        this.addV2(finial);
+        this.addV2(banner);
+        this.addCollider(sx, sz, 1.2, 1.2, 14);
+      });
+    });
 
     // 2 Holofotes de busca nos baluartes
     [-48, 48].forEach((tx) => {
@@ -705,13 +798,121 @@ class LatveriaWorldV2 extends LatveriaWorld {
   buildV2LivingSkyElements() {
     for (let a = 0; a < 4; a++) {
       const g = new THREE.Group();
-      const hull = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.5, 32, 12), this.mat(0x0f172a, { metalness: 0.95 }));
-      hull.rotation.z = Math.PI / 2;
-      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.6, 12, 14), this.mat(0x10b981));
-      fin.position.x = -12;
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(16, 3.5, 4.5), this.mat(0xf59e0b));
-      cabin.position.y = -3.8;
-      g.add(hull, fin, cabin);
+
+      // --- Envelope (casco) em fuso: lathe de perfil suave, nao cilindro ---
+      const hullMat = this.mat(0x1c2b45, { metalness: 0.55, roughness: 0.42, rimColor: 0x7dd3fc });
+      const trimMat = this.mat(0x0f766e, { metalness: 0.7, roughness: 0.32, emissive: 0x0d9488, emissiveIntensity: 0.25 });
+      const brassMat = this.mat(0xb98b2e, { metalness: 0.9, roughness: 0.3, rimColor: 0xfde68a });
+      const glassMat = new THREE.MeshBasicMaterial({ color: 0xffe08a });
+
+      const profile = [
+        [0.15, -17.5], [1.1, -15.8], [2.9, -13.0], [4.3, -9.0],
+        [5.0, -3.5], [5.05, 1.0], [4.75, 5.5], [3.9, 9.5],
+        [2.5, 13.0], [1.1, 15.6], [0.2, 17.2]
+      ].map(([r, y]) => new THREE.Vector2(r, y));
+      const hullGeo = new THREE.LatheGeometry(profile, 16);
+      const hull = new THREE.Mesh(hullGeo, hullMat);
+      hull.rotation.z = -Math.PI / 2;
+      hull.castShadow = true;
+      g.add(hull);
+
+      // Anéis de blindagem e faixa imperial
+      for (const rx of [-11, -5, 2, 8.5]) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(5.02, 0.16, 5, 20), rx === 2 ? brassMat : trimMat);
+        ring.rotation.y = Math.PI / 2;
+        ring.position.x = rx;
+        ring.scale.set(1, 1, 0.96);
+        g.add(ring);
+      }
+      // Faixa de identificação no dorso
+      const spineStripe = new THREE.Mesh(new THREE.BoxGeometry(24, 0.14, 2.6), trimMat);
+      spineStripe.position.set(-1, 5.02, 0);
+      spineStripe.rotation.z = 0.005;
+      g.add(spineStripe);
+
+      // --- Quatro lemes de cauda ---
+      const finShape = new THREE.Shape();
+      finShape.moveTo(0, 0);
+      finShape.lineTo(-9.2, 0.4);
+      finShape.lineTo(-8.4, 5.4);
+      finShape.lineTo(-2.6, 3.0);
+      finShape.lineTo(0, 0.8);
+      const finGeo = new THREE.ExtrudeGeometry(finShape, { depth: 0.36, bevelEnabled: false });
+      finGeo.translate(0, 0, -0.18);
+      const finMat = this.mat(0x0e7490, { metalness: 0.6, roughness: 0.4, rimColor: 0x67e8f9 });
+      for (let f = 0; f < 4; f++) {
+        const fg = new THREE.Group();
+        fg.rotation.x = Math.PI / 4 + f * Math.PI / 2;
+        const fin = new THREE.Mesh(finGeo, finMat);
+        fin.position.set(-8.6, 3.4, 0);
+        fg.add(fin);
+        g.add(fg);
+      }
+      // Pequena barbatana dorsal dianteira
+      const trimFin = new THREE.Mesh(new THREE.BoxGeometry(5.5, 2.6, 0.3), finMat);
+      trimFin.position.set(9.5, 4.9, 0);
+      trimFin.rotation.z = -0.22;
+      g.add(trimFin);
+
+      // --- Nacele / gôndola com janelas acesas ---
+      const gondola = new THREE.Mesh(new THREE.BoxGeometry(13.5, 2.9, 4.0), this.mat(0x111827, { roughness: 0.6 }));
+      gondola.position.set(0.5, -5.1, 0);
+      gondola.castShadow = true;
+      g.add(gondola);
+      const keel = new THREE.Mesh(new THREE.BoxGeometry(14.5, 0.6, 4.6), brassMat);
+      keel.position.set(0.5, -6.55, 0);
+      g.add(keel);
+      for (let w = 0; w < 6; w++) {
+        for (const side of [-1, 1]) {
+          const win = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.85, 0.12), glassMat);
+          win.position.set(-4.2 + w * 1.75, -4.9, side * 2.02);
+          g.add(win);
+        }
+      }
+      // Cabine de comando na proa, com visor curvo
+      const bridge = new THREE.Mesh(new THREE.SphereGeometry(1.9, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), hullMat);
+      bridge.position.set(7.2, -3.6, 0);
+      bridge.rotation.x = Math.PI;
+      g.add(bridge);
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.9, 2.1), glassMat);
+      visor.position.set(8.6, -3.4, 0);
+      g.add(visor);
+
+      // --- Propulsores laterais com pás ---
+      for (const side of [-1, 1]) {
+        const nacelle = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.95, 5.2, 8), this.mat(0x1f2937, { metalness: 0.75, roughness: 0.3 }));
+        nacelle.rotation.z = Math.PI / 2;
+        nacelle.position.set(-1.5, -3.4, side * 4.2);
+        g.add(nacelle);
+        const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.7, 1.0), hullMat);
+        pylon.position.set(-1.5, -4.6, side * 3.2);
+        g.add(pylon);
+        const hub = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.0, 8), brassMat);
+        hub.rotation.z = -Math.PI / 2;
+        hub.position.set(-4.4, -3.4, side * 4.2);
+        g.add(hub);
+        // Disco de pás (lê como hélice girando à distância)
+        const disc = new THREE.Mesh(
+          new THREE.CircleGeometry(1.7, 16),
+          new THREE.MeshBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false })
+        );
+        disc.rotation.y = Math.PI / 2;
+        disc.position.set(-4.95, -3.4, side * 4.2);
+        g.add(disc);
+        for (let b = 0; b < 3; b++) {
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.55, 0.3), brassMat);
+          blade.position.set(-4.9, -3.4, side * 4.2);
+          blade.rotation.x = (b / 3) * Math.PI * 2;
+          blade.rotation.z = (b / 3) * Math.PI * 2;
+          g.add(blade);
+        }
+      }
+
+      // Emblema de Doom na lateral
+      const crest = new THREE.Mesh(new THREE.CircleGeometry(1.5, 6), brassMat);
+      crest.rotation.y = -Math.PI / 2;
+      crest.position.set(1.5, 0.4, 4.85);
+      g.add(crest);
 
       this.addV2(g);
       this._v2Airships.push({

@@ -744,7 +744,7 @@ const ProceduralTextures = {
       const tex = new THREE.CanvasTexture(canvas);
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
-      tex.anisotropy = 4;
+      tex.anisotropy = 8;
       return tex;
     });
   },

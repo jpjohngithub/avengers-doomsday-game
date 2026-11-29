@@ -45,10 +45,11 @@
         if (Math.hypot(x - pt.x, z - pt.z) < 9.5 + padRadius) return false;
       }
     }
-    // Exclude Boss Arenas across map
+    // Exclude Boss Arenas & Volcanic Magma Crater across map
     if (Math.hypot(x, z + 75) < 30 + padRadius) return false;
     if (Math.hypot(x + 330, z - 30) < 46 + padRadius) return false;
-    if (Math.hypot(x - 330, z - 30) < 54 + padRadius) return false;
+    // Cratera dos Sentinelas & Caldeira de Magma (centro 330, 30) — raio de 115m totalmente livre de vegetação
+    if (Math.hypot(x - 330, z - 30) < 115 + padRadius) return false;
     if (Math.hypot(x, z + 295) < 48 + padRadius) return false;
     if (Math.hypot(x + 560, z - 540) < 58 + padRadius) return false;
     if (Math.hypot(x - 560, z - 540) < 58 + padRadius) return false;
@@ -359,13 +360,37 @@
     pad.position.set(330, -0.35, 30);
     pad.receiveShadow = true;
     this.scene.add(pad);
+    if (this.arenaPads) {
+      this.arenaPads.push({ x: 330, z: 30, r: 44, topY: 1.20 });
+    }
 
-    // Animated Magma Ring around the Sentinel Platform
+    // Animated Magma Ring around the Sentinel Platform — a malha acompanha o
+    // relevo e um anel de crosta queimada cobre a emenda com o terreno.
     if (typeof CustomShaders.createMagmaMaterial === 'function') {
       const magmaMat = CustomShaders.createMagmaMaterial();
-      const magmaRing = new THREE.Mesh(new THREE.RingGeometry(48, 86, 40), magmaMat);
-      magmaRing.rotation.x = -Math.PI / 2;
-      magmaRing.position.set(330, 0.08, 30);
+      const magRings = 10, magSegs = 96;
+      const inner = 47.5, outer = 88;
+      const mkGeo = (rIn, rOut, yOff) => {
+        const geo = new THREE.RingGeometry(rIn, rOut, magSegs, magRings);
+        geo.rotateX(-Math.PI / 2);
+        const p = geo.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          const wx = p.getX(i) + 330, wz = p.getZ(i) + 30;
+          const gy = this.getGroundHeight(wx, wz);
+          // Sobe com o relevo, mas nunca acima do platô de magma
+          p.setY(i, Math.min(gy + yOff, 0.55));
+        }
+        geo.computeVertexNormals();
+        return geo;
+      };
+      const crust = new THREE.Mesh(
+        mkGeo(inner - 5.5, outer + 6, 0.03),
+        this.mat(0x2a1712, { roughness: 0.95, flatShading: false, rimColor: 0x7c2d12 })
+      );
+      crust.position.set(330, 0, 30);
+      this.scene.add(crust);
+      const magmaRing = new THREE.Mesh(mkGeo(inner, outer, 0.07), magmaMat);
+      magmaRing.position.set(330, 0, 30);
       this.scene.add(magmaRing);
     }
 
@@ -542,7 +567,10 @@
       glow.rotation.x = -Math.PI / 2;
       glow.position.set(x, gy + 0.41, z);
       this.scene.add(pad, glow);
-      return gy;
+      if (this.arenaPads) {
+        this.arenaPads.push({ x, z, r, topY: gy + 0.40 });
+      }
+      return gy + 0.40;
     };
 
     // 1. Bastião do Executor (Guardião do Rio Latver: 0, 0, -75)
@@ -767,28 +795,85 @@
     const glowMat = new THREE.MeshBasicMaterial({ color: 0x34d399 });
     const beamMat = new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide });
 
-    // 1. 3 Naves/Dirigíveis Imperiais Low-Poly patrulhando o céu de Latvéria
+    // 1. Quinjets Táticos dos Vingadores patrulhando o espaço aéreo de Latvéria
     const patrolCenters = [
-      { x: 0, y: 52, z: 45, rx: 45, rz: 65, spd: 0.18 },
-      { x: -290, y: 56, z: 25, rx: 55, rz: 45, spd: -0.22 },
-      { x: 290, y: 58, z: 25, rx: 60, rz: 50, spd: 0.20 }
+      { x: 0, y: 54, z: 45, rx: 55, rz: 75, spd: 0.22 },
+      { x: -290, y: 58, z: 25, rx: 65, rz: 55, spd: -0.24 },
+      { x: 290, y: 60, z: 25, rx: 70, rz: 60, spd: 0.21 }
     ];
+    const stealthHullMat = this.mat(0x0f172a, { metalness: 0.88, roughness: 0.22, rimColor: 0x38bdf8 });
+    const stealthWingMat = this.mat(0x1e293b, { metalness: 0.84, roughness: 0.26, rimColor: 0x60a5fa });
+    const canopyMat = this.mat(0x0284c7, { metalness: 0.95, roughness: 0.12, rimColor: 0xbae6fd, emissive: 0x0369a1, emissiveIntensity: 0.35 });
+    const thrusterPlasma = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
     patrolCenters.forEach((cfg, idx) => {
       const ship = new THREE.Group();
-      const hull = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), hullMat);
-      hull.scale.set(4.2, 3.0, 12.0);
-      ship.add(hull);
-      const gondola = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.6, 6.2), trimMat);
-      gondola.position.y = -3.1;
-      ship.add(gondola);
-      for (const s of [-1, 1]) {
-        const engine = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.2, 3.5, 5), glowMat);
-        engine.rotation.x = Math.PI / 2;
-        engine.position.set(s * 3.8, -0.5, -2.5);
-        ship.add(engine);
-      }
-      const spotlight = new THREE.Mesh(new THREE.ConeGeometry(9.0, 34, 8, 1, true), beamMat);
-      spotlight.position.y = -20;
+
+      // Fuselagem central estilizada do Quinjet
+      const fuselage = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.45, 9.8), stealthHullMat);
+      fuselage.position.y = 0;
+      fuselage.castShadow = true;
+      fuselage.add(CustomShaders.createInkOutlineMesh(fuselage.geometry, 0.05, 0x090b15));
+      ship.add(fuselage);
+
+      // Bico afilado aerodinâmico na proa
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(1.4, 3.6, 4), stealthHullMat);
+      nose.rotation.x = -Math.PI / 2;
+      nose.rotation.y = Math.PI / 4;
+      nose.scale.set(1.4, 1.0, 0.7);
+      nose.position.set(0, -0.05, 5.8);
+      nose.add(CustomShaders.createInkOutlineMesh(nose.geometry, 0.05, 0x090b15));
+      ship.add(nose);
+
+      // Canopy de comando em vidro fumê angulado
+      const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.65, 2.8), canopyMat);
+      canopy.position.set(0, 0.85, 2.6);
+      canopy.rotation.x = -0.18;
+      ship.add(canopy);
+
+      // Asas enflechadas duplas com diedro negativo (formato assinatura Quinjet)
+      [-1, 1].forEach(side => {
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.22, 3.2), stealthWingMat);
+        wing.position.set(side * 4.2, 0.1, -0.4);
+        wing.rotation.y = side * -0.32;
+        wing.rotation.z = side * -0.08;
+        wing.castShadow = true;
+        wing.add(CustomShaders.createInkOutlineMesh(wing.geometry, 0.04, 0x090b15));
+        ship.add(wing);
+
+        // Pontas das asas anguladas (Winglets / Estabilizadores de ponta)
+        const winglet = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.25, 2.2), stealthWingMat);
+        winglet.position.set(side * 7.2, 0.55, -0.9);
+        winglet.rotation.y = side * -0.25;
+        winglet.rotation.z = side * 0.25;
+        ship.add(winglet);
+
+        // Turbinas duplas de propulsão a jato
+        const nacelle = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.75, 4.2, 8), stealthHullMat);
+        nacelle.rotation.x = Math.PI / 2;
+        nacelle.position.set(side * 1.6, -0.25, -2.6);
+        ship.add(nacelle);
+
+        // Bocal de escape e chama de plasma azul
+        const thruster = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.35, 0.9, 8), thrusterPlasma);
+        thruster.rotation.x = Math.PI / 2;
+        thruster.position.set(side * 1.6, -0.25, -4.9);
+        ship.add(thruster);
+      });
+
+      // Cauda dupla inclinada em V
+      [-1, 1].forEach(side => {
+        const tailFin = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.85, 1.8), stealthWingMat);
+        tailFin.position.set(side * 1.25, 1.2, -3.8);
+        tailFin.rotation.z = side * -0.35;
+        tailFin.rotation.x = 0.28;
+        tailFin.add(CustomShaders.createInkOutlineMesh(tailFin.geometry, 0.04, 0x090b15));
+        ship.add(tailFin);
+      });
+
+      // Holofote tático sutil
+      const spotlight = new THREE.Mesh(new THREE.ConeGeometry(7.0, 32, 8, 1, true), beamMat);
+      spotlight.position.y = -16;
       ship.add(spotlight);
 
       ship.position.set(cfg.x, cfg.y, cfg.z);
@@ -867,21 +952,31 @@
     lakes.forEach((lk) => {
       const waterY = lk.waterY !== undefined ? lk.waterY : -0.45;
       if (typeof CustomShaders.createWaterMaterial === 'function') {
-        const wMat = CustomShaders.createWaterMaterial(lk.deep, lk.shallow);
-        const wGeo = CustomShaders.createLakeGeometry ? CustomShaders.createLakeGeometry(lk.r, 24, 56) : new THREE.CircleGeometry(lk.r, 36);
+        const wMat = CustomShaders.createWaterMaterial(lk.deep, lk.shallow, { depthRef: 3.8 });
+        // Disc reaches the point where the bed surfaces, then fades to nothing
+        const wGeo = CustomShaders.createLakeGeometry ? CustomShaders.createLakeGeometry(lk.r + 10, 30, 64) : new THREE.CircleGeometry(lk.r + 10, 48);
+        if (!CustomShaders.createLakeGeometry) wGeo.rotateX(-Math.PI / 2);
+        if (CustomShaders.applyWaterDepth) {
+          CustomShaders.applyWaterDepth(wGeo, waterY, (x, z) => this.getGroundHeight(x, z), lk.x, lk.z);
+          wMat.uniforms.uHasDepth.value = 1;
+        }
         const wDisc = new THREE.Mesh(wGeo, wMat);
-        if (!CustomShaders.createLakeGeometry) wDisc.rotation.x = -Math.PI / 2;
         wDisc.position.set(lk.x, waterY, lk.z);
         this.scene.add(wDisc);
+        if (this.buildWaterBedMesh) {
+          const bed = this.buildWaterBedMesh(wGeo, waterY, (x, z) => this.getGroundHeight(x, z), lk.x, lk.z);
+          this.scene.add(bed);
+        }
       }
       // Margem de pedras ajustada à elevação natural da borda (sem obstruir a entrada do píer)
-      for (let i = 0; i < 16; i++) {
-        const ang = (i / 16) * Math.PI * 2;
-        const rx = lk.x + Math.cos(ang) * (lk.r + 1.2);
-        const rz = lk.z + Math.sin(ang) * (lk.r + 1.2);
+      for (let i = 0; i < 22; i++) {
+        const ang = (i / 22) * Math.PI * 2;
+        const ringR = lk.r + 6.5 + (i % 3) * 1.6;
+        const rx = lk.x + Math.cos(ang) * ringR;
+        const rz = lk.z + Math.sin(ang) * ringR;
         const nearPier = Math.abs(rz - lk.z) < 5.2 && Math.sign(rx - lk.x) === lk.pierDir;
         if (!nearPier) {
-          const edgeY = Math.max(waterY, this.getGroundHeight(rx, rz));
+          const edgeY = Math.max(waterY - 0.15, this.getGroundHeight(rx, rz));
           const rSize = 1.2 + (i % 4) * 0.45;
           const rGeo = new THREE.IcosahedronGeometry(rSize, 1);
           const rp = rGeo.attributes.position;
@@ -1271,7 +1366,7 @@
       if (Math.abs(gx) < 13.5 && gz > -95 && gz < 635) continue;
       if (gz <= -396 && gz >= -690 && Math.abs(gx) <= 165) continue;
       if (Math.hypot(gx, gz - 278) < 32) continue;
-      if (Math.hypot(gx + 330, gz - 30) < 40 || Math.hypot(gx - 330, gz - 30) < 88 || Math.hypot(gx, gz + 295) < 44) continue;
+      if (Math.hypot(gx + 330, gz - 30) < 40 || Math.hypot(gx - 330, gz - 30) < 118 || Math.hypot(gx, gz + 295) < 44) continue;
       if (Math.abs(gz - 30) < 11.5 && Math.abs(gx) < 1260) continue;
       if (Math.abs(gz - 490) < 12.5 && Math.abs(gx) < 620) continue;
       let inLake = false;
@@ -1313,55 +1408,121 @@
       this.scene.add(ray);
     });
 
-    // 9. 2 CACHOEIRAS ESCULPIDAS COM BACIÃO DE ROCHA E ESPUMA NO RIO LATVER (x = ±65, z = -126)
-    const wfShader = new THREE.ShaderMaterial({
-      uniforms: { uTime: GLOBAL_LIGHT_UNIFORMS.uTime },
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-      fragmentShader: `
-        uniform float uTime;
-        varying vec2 vUv;
-        void main() {
-          float f1 = fract(vUv.y * 4.5 + uTime * 1.85 + sin(vUv.x * 16.0) * 0.08);
-          float f2 = fract(vUv.y * 8.2 + uTime * 2.6 + cos(vUv.x * 22.0) * 0.12);
-          float streak = sin(vUv.x * 32.0) * 0.35 + 0.65;
-          float topFade = smoothstep(1.0, 0.88, vUv.y);
-          float splash = 1.0 - smoothstep(0.0, 0.22, vUv.y);
-          float foam = (smoothstep(0.45, 0.95, f1) * 0.55 + smoothstep(0.55, 0.98, f2) * 0.45) * streak + splash * 0.85;
-          float edgeFade = smoothstep(0.0, 0.22, vUv.x) * smoothstep(1.0, 0.78, vUv.x) * topFade;
-          vec3 deepCol = vec3(0.10, 0.48, 0.76);
-          vec3 foamCol = vec3(0.92, 0.98, 1.0);
-          vec3 col = mix(deepCol, foamCol, clamp(foam, 0.0, 1.0));
-          gl_FragColor = vec4(col, clamp(0.68 + splash * 0.28, 0.0, 0.95) * edgeFade);
-        }
-      `
-    });
-    const cliffRockMat = this.mat(0x475569, { roughness: 0.85, flatShading: true });
+    // 9. DUAS CACHOEIRAS COM PAREDE ROCHOSA, VEU VOLUMETRICO, POCO E NEBLINA
+    //    (x = +-65, impacto em z = -114.5, dentro do leito do Rio Latver)
+    const wfShader = CustomShaders.createWaterfallMaterial
+      ? CustomShaders.createWaterfallMaterial({ speed: 2.2, tint: 0xc8ecff })
+      : null;
+    const cliffRockMat = this.mat(0x3f4b59, { roughness: 0.92, flatShading: true, rimColor: 0x8fa6bf });
+    const mossMat = this.mat(0x3f6b45, { roughness: 0.95, flatShading: true });
+    const mistTex = CustomShaders.mistTexture ? CustomShaders.mistTexture() : null;
+    const POOL_Y = -0.85;
+
     [-65, 65].forEach(wx => {
-      const rGeo = new THREE.IcosahedronGeometry(7.2, 1);
-      const rp = rGeo.attributes.position;
-      for (let v = 0; v < rp.count; v++) {
-        const vx = rp.getX(v), vy = rp.getY(v), vz = rp.getZ(v);
-        rp.setXYZ(v, vx * 1.35, vy < 0 ? vy * 0.55 : vy * 1.38, vz * 0.95);
+      const grp = new THREE.Group();
+      const poolZ = -114.5;
+
+      // --- Paredao rochoso em degraus, atras e sobre a queda ---
+      for (let s = 0; s < 4; s++) {
+        const slabW = 26 - s * 3.4;
+        const slabH = 4.2;
+        const slabY = POOL_Y + 1.2 + s * 3.5;
+        const slab = new THREE.Mesh(new THREE.BoxGeometry(slabW, slabH, 5.2 - s * 0.4, 6, 2, 2), cliffRockMat);
+        const sp = slab.geometry.attributes.position;
+        for (let v = 0; v < sp.count; v++) {
+          const vx = sp.getX(v), vy = sp.getY(v), vz = sp.getZ(v);
+          sp.setXYZ(
+            v,
+            vx + Math.sin(vy * 1.7 + vx * 0.6) * 0.5,
+            vy + Math.cos(vx * 1.1 + s) * 0.35,
+            vz + Math.sin(vx * 0.9 + vy * 1.3) * 0.55
+          );
+        }
+        slab.geometry.computeVertexNormals();
+        slab.position.set(wx + (s % 2 ? 0.9 : -0.7), slabY, poolZ - 5.4 + s * 0.55);
+        slab.castShadow = s < 2;
+        grp.add(slab);
+        // Musgo no topo de cada degrau
+        const moss = new THREE.Mesh(new THREE.BoxGeometry(slabW * 0.92, 0.34, 4.6 - s * 0.35), mossMat);
+        moss.position.set(slab.position.x, slabY + slabH * 0.5 + 0.1, slab.position.z + 0.2);
+        grp.add(moss);
       }
-      rGeo.computeVertexNormals();
-      const ridge = new THREE.Mesh(rGeo, cliffRockMat);
-      ridge.position.set(wx, 3.8, -125);
-      const sideRockL = new THREE.Mesh(new THREE.IcosahedronGeometry(4.2, 1), cliffRockMat);
-      sideRockL.scale.set(1.0, 1.4, 1.0);
-      sideRockL.position.set(wx - 4.8, 3.2, -121);
-      const sideRockR = sideRockL.clone();
-      sideRockR.position.set(wx + 4.8, 3.2, -121);
-      const sheet = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 10.8, 6, 12), wfShader);
-      sheet.position.set(wx, 3.9, -118.8);
-      sheet.rotation.x = 0.16;
-      const foam = new THREE.Mesh(new THREE.RingGeometry(1.2, 5.8, 16), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.58, side: THREE.DoubleSide, depthWrite: false }));
+      // Ombreiras que emolduram a queda
+      for (const sx of [-1, 1]) {
+        const buttress = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 4.4, 13.5, 7), cliffRockMat);
+        buttress.position.set(wx + sx * 8.6, POOL_Y + 6.6, poolZ - 2.4);
+        buttress.rotation.z = sx * 0.06;
+        buttress.geometry.computeVertexNormals();
+        grp.add(buttress);
+      }
+
+      // --- Veu d'agua: alarga e arqueia para fora ao cair ---
+      if (wfShader) {
+        const sheetGeo = new THREE.PlaneGeometry(7.2, 12.4, 18, 34);
+        const sp = sheetGeo.attributes.position;
+        for (let v = 0; v < sp.count; v++) {
+          const vx = sp.getX(v), vy = sp.getY(v);
+          const down = 1 - (vy + 6.2) / 12.4; // 0 no labio, 1 na base
+          sp.setX(v, vx * (1 + down * 0.62));
+          sp.setY(v, vy);
+          sp.setZ(v, Math.sin(down * Math.PI * 0.85) * 1.15 + down * down * 1.5);
+        }
+        sheetGeo.computeVertexNormals();
+        const sheet = new THREE.Mesh(sheetGeo, wfShader);
+        sheet.position.set(wx, POOL_Y + 6.4, poolZ - 1.6);
+        grp.add(sheet);
+      }
+
+      // --- Poco de impacto: agua real com profundidade (liga ao rio) ---
+      if (CustomShaders.createWaterMaterial) {
+        const poolMat = CustomShaders.createWaterMaterial(0x062a45, 0x67e8f9, { depthRef: 3.2 });
+        const poolGeo = CustomShaders.createLakeGeometry
+          ? CustomShaders.createLakeGeometry(13, 20, 48)
+          : new THREE.CircleGeometry(13, 40);
+        if (!CustomShaders.createLakeGeometry) poolGeo.rotateX(-Math.PI / 2);
+        if (CustomShaders.applyWaterDepth) {
+          CustomShaders.applyWaterDepth(poolGeo, POOL_Y, (x, z) => this.getGroundHeight(x, z), wx, poolZ);
+          poolMat.uniforms.uHasDepth.value = 1;
+        }
+        const pool = new THREE.Mesh(poolGeo, poolMat);
+        pool.position.set(wx, POOL_Y, poolZ);
+        grp.add(pool);
+        if (this.buildWaterBedMesh) {
+          grp.add(this.buildWaterBedMesh(poolGeo, POOL_Y, (x, z) => this.getGroundHeight(x, z), wx, poolZ));
+        }
+      }
+
+      // --- Espuma circular na base, agora rente a agua ---
+      const foam = new THREE.Mesh(
+        new THREE.RingGeometry(1.0, 5.4, 24),
+        new THREE.MeshBasicMaterial({ color: 0xe8f7ff, transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false })
+      );
       foam.rotation.x = -Math.PI / 2;
-      foam.position.set(wx, -0.78, -116.5);
-      this.scene.add(ridge, sideRockL, sideRockR, sheet, foam);
-      if (this.addCollider) this.addCollider(wx, -124, 14, 11, 13, 0);
+      foam.position.set(wx, POOL_Y + 0.06, poolZ + 0.6);
+      grp.add(foam);
+
+      // --- Neblina volumetrica (sprites aditivos) ---
+      if (mistTex) {
+        for (let m = 0; m < 16; m++) {
+          const spr = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: mistTex,
+            color: 0xdff2ff,
+            transparent: true,
+            opacity: 0.16 + Math.random() * 0.16,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+          }));
+          const a = Math.random() * Math.PI * 2;
+          const rr = 1.5 + Math.random() * 5.5;
+          const sc = 2.6 + Math.random() * 4.2;
+          spr.position.set(wx + Math.cos(a) * rr, POOL_Y + 0.6 + Math.random() * 2.6, poolZ + 1.2 + Math.sin(a) * rr * 0.7);
+          spr.scale.set(sc, sc, 1);
+          grp.add(spr);
+        }
+      }
+
+      this.scene.add(grp);
+      if (this.addCollider) this.addCollider(wx, poolZ - 6.5, 26, 10, 15, 0);
     });
 
     // 10. CERCAS DE MADEIRA CONECTADAS COM DOIS TRILHOS E POSTES FINCADOS NO CHÃO

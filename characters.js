@@ -1578,6 +1578,7 @@ class CharacterBuilder {
         const claw = this.addOutlined(wrist, new THREE.ConeGeometry(0.028, 0.42, 7), goldMat, 0.005);
         claw.position.set(0, 0.20, 0.04);
         claw.rotation.x = 0.55;
+        wRoot.scale.set(0, 0, 0); // Recolhidas por padrão no nano-pack
         chest.add(wRoot);
         group.userData.waldoes.push({ root: wRoot, elbow, baseRx: wc.rx, baseRz: wc.rz });
       });
@@ -2134,7 +2135,23 @@ class CharacterBuilder {
 
     // 1. Hero-Specific Grounded Stances + Deceleration Braking Settle
     if (isGrounded && !ud.isFlying && !ud.isSwinging && !ud.isSwimming && !ud.staggered) {
-      if (hid === 'spider_man') {
+      if (ud.seatedOnThrone) {
+        const rise = ud.throneRiseProgress || 0.0;
+        t.hipY = THREE.MathUtils.lerp(0.55, 1.14, rise);
+        t.spRx = THREE.MathUtils.lerp(0.14 * Math.sin(rise * Math.PI), -0.04, rise);
+        t.lLRx = THREE.MathUtils.lerp(-1.54, 0.08, rise);
+        t.lLJx = THREE.MathUtils.lerp(1.54, 0.22, rise);
+        t.lLRz = THREE.MathUtils.lerp(-0.16, -0.09, rise);
+        t.lRRx = THREE.MathUtils.lerp(-1.54, -0.10, rise);
+        t.lRJx = THREE.MathUtils.lerp(1.54, 0.26, rise);
+        t.lRRz = THREE.MathUtils.lerp(0.16, 0.09, rise);
+        t.aLRx = THREE.MathUtils.lerp(-0.85, -0.42, rise);
+        t.aLJx = THREE.MathUtils.lerp(-0.95, -0.58, rise);
+        t.aLRz = THREE.MathUtils.lerp(-0.45, -0.28, rise);
+        t.aRRx = THREE.MathUtils.lerp(-0.85, -0.42, rise);
+        t.aRJx = THREE.MathUtils.lerp(-0.95, -0.58, rise);
+        t.aRRz = THREE.MathUtils.lerp(0.45, 0.28, rise);
+      } else if (hid === 'spider_man') {
         t.hipY = 1.02 + breath * 0.02 * idle;
         t.spRx = 0.22 * idle; t.chRy = 0.22 * idle; t.hdRx = -0.16 * idle; t.hdRy = -0.18 * idle;
         t.lLRx = -0.34 * idle; t.lLJx = 0.56 * idle; t.lLRz = -0.13;
@@ -2528,11 +2545,21 @@ class CharacterBuilder {
     p.legR.tip.rotation.set((rp.footPitchR || 0) - (rp.lRRx + rp.lRJx) * (isGrounded && !ud.isSwimming ? 0.85 : 0.2), 0, 0);
 
     if (ud.waldoes && ud.waldoes.length) {
-      const atkBoost = ud.attackTimer > 0 ? 0.62 : 0;
+      // Waldoes (Iron Spider) recolhem 100% no pack das costas durante repouso/movimento,
+      // desdobrando-se velozmente apenas durante ataques, combos e habilidades especiais!
+      const isAttacking = ud.attackTimer > 0 || ud.skillTimer > 0 || ud.powerAnim;
+      const targetScale = isAttacking ? 1.0 : 0.0;
+      ud._waldoScale = THREE.MathUtils.lerp(ud._waldoScale || 0, targetScale, 1 - Math.exp(-16 * dt));
+      const wScale = ud._waldoScale;
+
       ud.waldoes.forEach((wItem, idx) => {
-        wItem.root.rotation.z = wItem.baseRz + Math.sin(time * 3.5 + idx * 1.4) * 0.14;
-        wItem.root.rotation.x = wItem.baseRx - atkBoost + Math.cos(time * 2.8 + idx) * 0.10;
-        wItem.elbow.rotation.x = atkBoost * 0.72 + Math.sin(time * 4.2 + idx) * 0.12;
+        wItem.root.scale.set(wScale, wScale, wScale);
+        if (wScale > 0.005) {
+          const atkBoost = isAttacking ? 0.72 : 0;
+          wItem.root.rotation.z = wItem.baseRz + Math.sin(time * 6.2 + idx * 1.5) * 0.16;
+          wItem.root.rotation.x = wItem.baseRx - atkBoost + Math.cos(time * 5.2 + idx) * 0.12;
+          wItem.elbow.rotation.x = atkBoost * 0.82 + Math.sin(time * 7.5 + idx) * 0.15;
+        }
       });
     }
     if (ud.mandalas && ud.mandalas.length) {
