@@ -2004,6 +2004,7 @@
           if (seal.beam) seal.beam.visible = false;
           if (seal.gem) seal.gem.visible = false;
           this.sealsBroken = (this.sealsBroken || 0) + 1;
+          if (window.soundSystem) window.soundSystem.playPhaseTransition();
           this.triggerEventBanner(`SELO IMPERIAL QUEBRADO (${this.sealsBroken}/3) // NÍVEL ${this.playerLevel}`, '#fbbf24');
 
           if (this.sealsBroken >= 3) {

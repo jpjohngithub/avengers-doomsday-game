@@ -2153,6 +2153,15 @@ class DoomsdayGame {
     this.isGameOver = true;
     this.isPaused = false;
     if (document.pointerLockElement) document.exitPointerLock();
+    if (window.soundSystem) {
+      if (victory) {
+        window.soundSystem.setMusicTrack('victory');
+        window.soundSystem.playSpecial();
+      } else {
+        window.soundSystem.setMusicTrack('boss');
+        window.soundSystem.playDoomLaugh();
+      }
+    }
     const overlay = document.getElementById('end-overlay');
     const title = document.getElementById('end-title');
     const sub = document.getElementById('end-subtitle');
