@@ -2501,17 +2501,17 @@ class CharacterBuilder {
           const strideR = -Math.sin(phase + Math.PI);
           const swingL = Math.max(0, -Math.cos(phase));
           const swingR = Math.max(0, -Math.cos(phase + Math.PI));
-          t.hipY = 0.66 + Math.sin(phase * 2.0) * 0.024;
+          t.hipY = 0.62 + Math.sin(phase * 2.0) * 0.02;
           t.hipRy = -strideL * 0.12;
-          t.spRx = 0.42;
-          t.chRx = 0.18;
-          t.hdRx = -0.36;
-          t.lLRx = -0.68 + strideL * 0.34;
-          t.lLJx = 1.32 + swingL * 0.42;
-          t.lLRz = -0.16;
-          t.lRRx = -0.68 + strideR * 0.34;
-          t.lRJx = 1.32 + swingR * 0.42;
-          t.lRRz = 0.16;
+          t.spRx = 0.46;
+          t.chRx = 0.20;
+          t.hdRx = -0.40;
+          t.lLRx = -0.92 + strideL * 0.30;
+          t.lLJx = 1.82 + swingL * 0.36;
+          t.lLRz = -0.18;
+          t.lRRx = -0.92 + strideR * 0.30;
+          t.lRJx = 1.82 + swingR * 0.36;
+          t.lRRz = 0.18;
           t.aLRx = -0.62 + strideR * 0.28;
           t.aLJx = -1.15;
           t.aLRz = -0.35;
@@ -2522,16 +2522,16 @@ class CharacterBuilder {
           t.footPitchR = 0.38;
         } else {
           // Stealth Crouch Idle
-          t.hipY = 0.68 + breath * 0.014;
-          t.spRx = 0.38;
-          t.chRx = 0.14;
-          t.hdRx = -0.34;
-          t.lLRx = -0.72;
-          t.lLJx = 1.40;
-          t.lLRz = -0.16;
-          t.lRRx = -0.72;
-          t.lRJx = 1.40;
-          t.lRRz = 0.16;
+          t.hipY = 0.62 + breath * 0.012;
+          t.spRx = 0.44;
+          t.chRx = 0.18;
+          t.hdRx = -0.38;
+          t.lLRx = -0.96;
+          t.lLJx = 1.88;
+          t.lLRz = -0.18;
+          t.lRRx = -0.96;
+          t.lRJx = 1.88;
+          t.lRRz = 0.18;
           t.aLRx = -0.65;
           t.aLRz = -0.36;
           t.aLJx = -1.18;
@@ -2601,11 +2601,14 @@ class CharacterBuilder {
 
       if (ud._stopSettle > 0.01 && !isMoving && !ud.isCrouching && !ud.isSliding) {
         const st = Math.sin(ud._stopSettle * Math.PI) * (ud._stopForwardVel || 1.0);
-        t.hipY -= 0.065 * st;
+        // Frenagem com joelhos absorvendo o impacto: o quadril desce, mas os pés continuam no chão.
+        t.hipY -= 0.03 * st;
         t.spRx += 0.16 * st;
         t.chRx += 0.08 * st;
-        t.lLJx += 0.24 * st;
-        t.lRJx += 0.20 * st;
+        t.lLRx -= 0.12 * st;
+        t.lRRx -= 0.10 * st;
+        t.lLJx += 0.45 * st;
+        t.lRJx += 0.40 * st;
         t.aLRx -= 0.18 * st;
         t.aRRx += 0.14 * st;
       }
@@ -2625,15 +2628,20 @@ class CharacterBuilder {
       // Speed modulation parameters: Walk (spdN < 0.45) -> Jog (0.45-0.95) -> Sprint (>0.95)
       const isWalk = spdN < 0.45;
       const isSprint = spdN >= 0.95;
-      const vertAmp = isWalk ? 0.034 : (isSprint ? 0.068 : 0.052);
+      const vertAmp = isWalk ? 0.05 : (isSprint ? 0.105 : 0.075);
       const swayAmp = isWalk ? 0.024 : (isSprint ? 0.046 : 0.036);
       const thighAmp = isWalk ? 0.35 : (isSprint ? 0.88 : 0.44 + 0.38 * spdN);
       const armAmp = isWalk ? 0.32 : (isSprint ? 0.92 : 0.44 + 0.38 * spdN);
       const fwdLean = isWalk ? 0.06 : (isSprint ? 0.34 : 0.13 + 0.14 * spdN);
 
-      // Double-frequency vertical + natural figure-8 pelvis lateral weight transfer sway
+      // Double-frequency vertical bob: the pelvis only drops at double support (legs spread),
+      // never above the straight-leg height, so the boots never float or sink through the floor.
+      const landSq = ud._landSquash || 0;
       t.hipX += Math.sin(phase) * swayAmp * w;
-      t.hipY -= (Math.cos(phase * 2.0) * vertAmp + (ud._landSquash || 0) * 0.16) * w;
+      t.hipY -= ((0.5 - 0.5 * Math.cos(phase * 2.0)) * vertAmp + landSq * 0.16) * w;
+      // Landing absorption: knees and thighs bend to keep the feet planted while the hips drop.
+      t.lLRx -= landSq * 0.45 * w; t.lRRx -= landSq * 0.45 * w;
+      t.lLJx += landSq * 1.10 * w; t.lRJx += landSq * 1.10 * w;
 
       // Pelvis twist & roll follows advancing leg; spine & chest counter-rotate smoothly
       const strafe = THREE.MathUtils.clamp(ud.strafeX || 0, -1, 1);
@@ -2684,35 +2692,133 @@ class CharacterBuilder {
       t.hdRy += (-t.chRy * 0.58) * w;
       t.hdRz += -turnBank * 0.65 * w;
 
-      // Hero-Specific Pro Locomotion Signatures
+      // Hero-Specific Pro Locomotion Signatures (Bespoke Signatures for All 9 Heroes)
       if (hid === 'spider_man') {
-        t.hipY -= 0.12 * w;
-        t.spRx += 0.20 * w;
-        t.aLJx = THREE.MathUtils.lerp(t.aLJx, -1.18, w * 0.75);
-        t.aRJx = THREE.MathUtils.lerp(t.aRJx, -1.18, w * 0.75);
-      } else if (hid === 'wolverine' || hid === 'black_panther') {
-        t.hipY -= 0.10 * w;
+        // Homem-Aranha: Centro de massa rebaixado, postura ágil e flexível de aracnídeo,
+        // passadas elásticas na ponta dos pés, cotovelos flexionados em prontidão acrobática com punhos soltos na altura do quadril
+        t.hipY -= 0.02 * w;
         t.spRx += 0.24 * w;
-        t.aLRz -= 0.18 * w;
-        t.aRRz += 0.18 * w;
+        t.aLJx = THREE.MathUtils.lerp(t.aLJx, -1.25, w * 0.85);
+        t.aRJx = THREE.MathUtils.lerp(t.aRJx, -1.25, w * 0.85);
+        t.aLRz = THREE.MathUtils.lerp(t.aLRz, -0.32, w * 0.85);
+        t.aRRz = THREE.MathUtils.lerp(t.aRRz, 0.32, w * 0.85);
+        t.lLJx += 0.24 * w;
+        t.lRJx += 0.24 * w;
+      } else if (hid === 'iron_man') {
+        if (spdN > 0.72) {
+          // Sprint Skim: propulsores nos pés sustentando um vôo rasante rente ao solo
+          const skim = Math.min(1, (spdN - 0.72) * 2.8) * w;
+          t.hipY += 0.16 * skim;
+          t.spRx = THREE.MathUtils.lerp(t.spRx, 0.42, skim);
+          t.hdRx = THREE.MathUtils.lerp(t.hdRx, -0.42, skim);
+          t.aLRx = THREE.MathUtils.lerp(t.aLRx, 0.65, skim); t.aLRz = THREE.MathUtils.lerp(t.aLRz, -0.32, skim);
+          t.aRRx = THREE.MathUtils.lerp(t.aRRx, 0.65, skim); t.aRRz = THREE.MathUtils.lerp(t.aRRz, 0.32, skim);
+          t.lLRx = THREE.MathUtils.lerp(t.lLRx, 0.22, skim); t.lLJx = THREE.MathUtils.lerp(t.lLJx, 0.16, skim);
+          t.lRRx = THREE.MathUtils.lerp(t.lRRx, 0.14, skim); t.lRJx = THREE.MathUtils.lerp(t.lRJx, 0.26, skim);
+        } else {
+          // Marcha mecânica pesada e imponente, peito do Reator Arc expandido e servos firmes
+          t.chRx -= 0.08 * w;
+          t.aLRz = THREE.MathUtils.lerp(t.aLRz, -0.28, w * 0.8);
+          t.aRRz = THREE.MathUtils.lerp(t.aRRz, 0.28, w * 0.8);
+          t.aLRy = 0.25 * w;
+          t.aRRy = -0.25 * w;
+        }
+      } else if (hid === 'thor') {
+        // Thor: Postura colossal de Deus Nórdico, passadas largas que estremecem a terra,
+        // braço direito segurando firmemente o cabo do Mjolnir com inércia marcial, braço esquerdo em punho cerrado heroico
+        t.lLRz -= 0.08 * w;
+        t.lRRz += 0.08 * w;
+        t.chRx -= 0.06 * w;
+        // Mjolnir pesado no braço direito: balanço tático controlado
+        t.aRRx = THREE.MathUtils.lerp(t.aRRx, -0.35 + armSwingR * 0.45, w * 0.85);
+        t.aRJx = THREE.MathUtils.lerp(t.aRJx, -0.45, w * 0.85);
+        t.aRRz = THREE.MathUtils.lerp(t.aRRz, 0.36, w * 0.85);
+        // Braço esquerdo firme em punho de guerreiro
+        t.aLRx = THREE.MathUtils.lerp(t.aLRx, armSwingL * 1.15, w * 0.85);
+        t.aLJx = THREE.MathUtils.lerp(t.aLJx, -0.65, w * 0.85);
+      } else if (hid === 'doctor_strange') {
+        if (spdN > 0.68) {
+          // Gliding dimensional com manto de levitação
+          const glide = Math.min(1, (spdN - 0.68) * 2.4) * w;
+          t.hipY += (0.18 + Math.sin(time * 4.5) * 0.04) * glide;
+          t.lLRx = THREE.MathUtils.lerp(t.lLRx, 0.24, glide * 0.7);
+          t.lRRx = THREE.MathUtils.lerp(t.lRRx, -0.08, glide * 0.7);
+          t.lRJx = THREE.MathUtils.lerp(t.lRJx, 0.42, glide * 0.7);
+        } else {
+          // Andar meditativo e aristocrático, passos serenos e mãos tecendo sutis mudras arcanos no ar
+          t.chRx -= 0.04 * w;
+          t.aLRx = THREE.MathUtils.lerp(t.aLRx, -0.95 + Math.sin(time * 3.2) * 0.12, w * 0.85);
+          t.aRRx = THREE.MathUtils.lerp(t.aRRx, -0.95 - Math.sin(time * 3.2) * 0.12, w * 0.85);
+          t.aLJx = THREE.MathUtils.lerp(t.aLJx, -1.22, w * 0.85);
+          t.aRJx = THREE.MathUtils.lerp(t.aRJx, -1.22, w * 0.85);
+          t.aLRz = THREE.MathUtils.lerp(t.aLRz, -0.32, w * 0.85);
+          t.aRRz = THREE.MathUtils.lerp(t.aRRz, 0.32, w * 0.85);
+        }
+      } else if (hid === 'black_panther') {
+        // Pantera Negra: Marcha predatória felina e rasteira, tronco curvado para frente em caça,
+        // passos silenciosos e garras de vibranium curvadas e expostas
+        t.hipY -= 0.02 * w;
+        t.spRx += 0.30 * w;
+        t.chRx += 0.12 * w;
+        t.hdRx -= 0.22 * w;
+        t.aLRz -= 0.26 * w;
+        t.aRRz += 0.26 * w;
+        t.aLJx = THREE.MathUtils.lerp(t.aLJx, -1.15, w * 0.85);
+        t.aRJx = THREE.MathUtils.lerp(t.aRJx, -1.15, w * 0.85);
+        t.lLJx += 0.28 * w;
+        t.lRJx += 0.28 * w;
       } else if (hid === 'captain_america') {
-        t.aLRx = THREE.MathUtils.lerp(t.aLRx, -0.72, w * 0.75);
-        t.aLJx = THREE.MathUtils.lerp(t.aLJx, -1.02, w * 0.75);
-      } else if (hid === 'iron_man' && spdN > 0.72) {
-        const skim = Math.min(1, (spdN - 0.72) * 2.8) * w;
-        t.hipY += 0.14 * skim;
-        t.spRx = THREE.MathUtils.lerp(t.spRx, 0.38, skim);
-        t.hdRx = THREE.MathUtils.lerp(t.hdRx, -0.40, skim);
-        t.aLRx = THREE.MathUtils.lerp(t.aLRx, 0.48, skim); t.aLRz = THREE.MathUtils.lerp(t.aLRz, -0.34, skim);
-        t.aRRx = THREE.MathUtils.lerp(t.aRRx, 0.48, skim); t.aRRz = THREE.MathUtils.lerp(t.aRRz, 0.34, skim);
-        t.lLRx = THREE.MathUtils.lerp(t.lLRx, 0.18, skim); t.lLJx = THREE.MathUtils.lerp(t.lLJx, 0.24, skim);
-        t.lRRx = THREE.MathUtils.lerp(t.lRRx, 0.10, skim); t.lRJx = THREE.MathUtils.lerp(t.lRJx, 0.36, skim);
-      } else if ((hid === 'doctor_strange' || hid === 'scarlet_witch') && spdN > 0.68) {
-        const glide = Math.min(1, (spdN - 0.68) * 2.4) * w;
-        t.hipY += (0.16 + Math.sin(time * 4.5) * 0.04) * glide;
-        t.lLRx = THREE.MathUtils.lerp(t.lLRx, 0.24, glide * 0.7);
-        t.lRRx = THREE.MathUtils.lerp(t.lRRx, -0.08, glide * 0.7);
-        t.lRJx = THREE.MathUtils.lerp(t.lRJx, 0.42, glide * 0.7);
+        // Capitão América: Marcha marcial impecável de infantaria, peito estufado,
+        // braço esquerdo sustentando firmemente o Escudo de Vibranium empunhado em guarda tática, braço direito com punho cerrado
+        t.spRx = THREE.MathUtils.lerp(t.spRx, 0.08, w * 0.75);
+        t.chRx = THREE.MathUtils.lerp(t.chRx, -0.06, w * 0.75);
+        // Braço esquerdo trava o escudo junto ao flanco/peitoral
+        t.aLRx = THREE.MathUtils.lerp(t.aLRx, -0.78, w * 0.85);
+        t.aLJx = THREE.MathUtils.lerp(t.aLJx, -1.25, w * 0.85);
+        t.aLRz = THREE.MathUtils.lerp(t.aLRz, -0.22, w * 0.85);
+        // Braço direito marcha cadenciada com punho militar
+        t.aRRx = THREE.MathUtils.lerp(t.aRRx, armSwingR * 1.25, w * 0.85);
+        t.aRJx = THREE.MathUtils.lerp(t.aRJx, -0.65, w * 0.85);
+      } else if (hid === 'wolverine') {
+        // Wolverine: Andar corcunda, visceral, raivoso e animalesco de Logan, base pesada e aberta,
+        // cabeça projetada farejando a presa e garras de adamantium apontadas para frente
+        t.hipY -= 0.02 * w;
+        t.spRx += 0.34 * w;
+        t.chRx += 0.14 * w;
+        t.hdRx -= 0.24 * w;
+        t.aLRz -= 0.32 * w;
+        t.aRRz += 0.32 * w;
+        t.aLJx = THREE.MathUtils.lerp(t.aLJx, -0.92, w * 0.85);
+        t.aRJx = THREE.MathUtils.lerp(t.aRJx, -0.92, w * 0.85);
+        t.lLJx += 0.30 * w;
+        t.lRJx += 0.30 * w;
+        t.lLRz -= 0.08 * w;
+        t.lRRz += 0.08 * w;
+      } else if (hid === 'scarlet_witch') {
+        if (spdN > 0.68) {
+          // Flutuação espectral de sprint
+          const glide = Math.min(1, (spdN - 0.68) * 2.4) * w;
+          t.hipY += (0.18 + Math.sin(time * 4.8) * 0.05) * glide;
+          t.lLRx = THREE.MathUtils.lerp(t.lLRx, 0.22, glide * 0.7);
+          t.lRRx = THREE.MathUtils.lerp(t.lRRx, -0.06, glide * 0.7);
+          t.lRJx = THREE.MathUtils.lerp(t.lRJx, 0.45, glide * 0.7);
+        } else {
+          // Caminhada espectral perturbadora da Magia do Caos: passos etéreos e braços ondulando em fluxos caóticos
+          t.hipY += Math.sin(time * 3.5) * 0.02 * w;
+          t.aLRx = THREE.MathUtils.lerp(t.aLRx, -0.55 + Math.sin(time * 3.6) * 0.22, w * 0.85);
+          t.aRRx = THREE.MathUtils.lerp(t.aRRx, -0.55 - Math.sin(time * 3.6) * 0.22, w * 0.85);
+          t.aLRz = -0.55 + Math.cos(time * 3.6) * 0.18;
+          t.aRRz = 0.55 - Math.cos(time * 3.6) * 0.18;
+          t.aLJx = -0.65;
+          t.aRJx = -0.65;
+        }
+      } else if (hid === 'reed_richards') {
+        // Senhor Fantástico: Passadas elásticas alongadas com leve recuo de borracha nos joelhos e tornozelos,
+        // cabeça ligeiramente inclinada em reflexão científica
+        t.spRx = THREE.MathUtils.lerp(t.spRx, 0.10, w * 0.75);
+        t.hdRz = 0.12 * w;
+        t.aLRx = THREE.MathUtils.lerp(t.aLRx, armSwingL * 1.15, w * 0.8);
+        t.aRRx = THREE.MathUtils.lerp(t.aRRx, armSwingR * 1.15, w * 0.8);
       }
     }
 
@@ -2742,22 +2848,37 @@ class CharacterBuilder {
       }
     }
 
-    // 3. Dynamic Airborne Arcs (Jump Anticipation, Double-Jump Flip, Apex, Falling Tuck & Land Compression)
+    // 3. Dynamic Airborne Arcs (Jump Anticipation, Double-Jump Flip Variations, Apex, Falling Tuck & Land Compression)
     if (ud.jumpSquashTimer > 0) {
       const jsq = ud.jumpSquashTimer / 0.09;
-      t.hipY -= 0.18 * jsq;
-      t.lLJx += 0.58 * jsq;
-      t.lRJx += 0.58 * jsq;
-      t.spRx += 0.24 * jsq;
-      t.aLRx -= 0.35 * jsq;
-      t.aRRx -= 0.35 * jsq;
+      t.hipY -= 0.22 * jsq;
+      t.lLJx += 0.68 * jsq;
+      t.lRJx += 0.68 * jsq;
+      t.spRx += 0.28 * jsq;
+      t.aLRx -= 0.42 * jsq;
+      t.aRRx -= 0.42 * jsq;
     }
 
     if (ud.doubleJumpFlip > 0) {
       const flipU = 1.0 - (ud.doubleJumpFlip / 0.52);
       const flipSin = Math.sin(flipU * Math.PI);
-      t.hipRx += flipU * Math.PI * 2.0;
-      t.hipY += flipSin * 0.35;
+      const style = ud.doubleJumpStyle || 0;
+      if (style === 1) {
+        // Variação 1: Corkscrew Barrel Roll acrobático em 360°
+        t.hipRy += flipU * Math.PI * 2.0;
+        t.spRx += flipSin * 0.42;
+        t.spRz += flipSin * 0.65;
+      } else if (style === 2) {
+        // Variação 2: Aerial Gainer / Salto mortal de costas com peito expandido
+        t.hipRx -= flipU * Math.PI * 2.0;
+        t.spRx -= flipSin * 0.45;
+        t.chRx -= flipSin * 0.35;
+      } else {
+        // Variação 0: Salto mortal acrobático frontal com pernas recolhidas
+        t.hipRx += flipU * Math.PI * 2.0;
+        t.spRx += flipSin * 0.55;
+      }
+      t.hipY += flipSin * 0.38;
       t.lLRx = THREE.MathUtils.lerp(t.lLRx, -1.45, flipSin);
       t.lLJx = THREE.MathUtils.lerp(t.lLJx, 2.10, flipSin);
       t.lRRx = THREE.MathUtils.lerp(t.lRRx, -1.45, flipSin);
@@ -2771,15 +2892,36 @@ class CharacterBuilder {
     if (!isGrounded && !ud.isFlying && !ud.isSwinging && !ud.isSwimming && (ud.doubleJumpFlip || 0) <= 0) {
       const vv = ud.vertVel || 0;
       if (vv > 2.5) {
-        // High-velocity Jump Rise: explosive upward drive
-        t.spRx = 0.08;
-        t.chRx = -0.08;
-        t.lLRx = -0.86; t.lLJx = 1.35;
-        t.lRRx = 0.22;  t.lRJx = 0.42;
-        t.aLRx = -1.55; t.aLRz = -0.38;
-        t.aRRx = -0.95; t.aRRz = 0.38;
+        // High-velocity Jump Rise: impulso vertical explosivo por arquétipo
+        if (hid === 'spider_man') {
+          t.spRx = 0.22;
+          t.lLRx = -1.15; t.lLJx = 1.75;
+          t.lRRx = -0.45; t.lRJx = 0.85;
+          t.aLRx = -1.85; t.aLRz = -0.45; t.aLJx = -0.75;
+          t.aRRx = -1.25; t.aRRz = 0.55;  t.aRJx = -0.95;
+        } else if (hid === 'thor') {
+          t.spRx = 0.08;
+          t.aRRx = -2.85; t.aRRz = 0.22; t.aRJx = -0.15; // Mjolnir erguido puxando para cima
+          t.aLRx = -0.65; t.aLRz = -0.45;
+          t.lLRx = -0.75; t.lLJx = 1.25;
+          t.lRRx = 0.22;  t.lRJx = 0.42;
+        } else if (hid === 'iron_man') {
+          t.spRx = 0.05;
+          t.aLRx = 0.55; t.aLRz = -0.32; // Repulsores direcionados ao chão
+          t.aRRx = 0.55; t.aRRz = 0.32;
+          t.lLRx = 0.15; t.lLJx = 0.15;
+          t.lRRx = 0.15; t.lRJx = 0.15;
+          t.footPitchL = -0.55; t.footPitchR = -0.55;
+        } else {
+          t.spRx = 0.08;
+          t.chRx = -0.08;
+          t.lLRx = -0.86; t.lLJx = 1.35;
+          t.lRRx = 0.22;  t.lRJx = 0.42;
+          t.aLRx = -1.55; t.aLRz = -0.38;
+          t.aRRx = -0.95; t.aRRz = 0.38;
+        }
       } else if (vv >= -2.5) {
-        // Jump Apex: aerodynamic heroic silhouette in zero-gravity weightlessness
+        // Jump Apex: silhueta heroica suspensa na gravidade zero
         t.spRx = 0.12;
         t.chRx = 0.04;
         t.lLRx = -0.58; t.lLJx = 1.08;
@@ -2787,8 +2929,8 @@ class CharacterBuilder {
         t.aLRx = -0.95; t.aLRz = -0.52;
         t.aRRx = -0.95; t.aRRz = 0.52;
       } else {
-        // High-velocity Fall: aerodynamic relative wind forward lean with stabilizing drag
-        t.spRx = 0.25;
+        // High-velocity Fall: queda aerodinâmica cortando o vento relativo
+        t.spRx = 0.26;
         t.chRx = 0.12;
         t.hdRx = -0.28;
         t.lLRx = -0.32; t.lLJx = 0.65;
@@ -2816,9 +2958,9 @@ class CharacterBuilder {
 
       if (hid === 'iron_man') {
         if (isMoving) {
-          // Supersonic Jet Propulsion Flight
+          // Supersonic Jet Propulsion Flight (Homem de Ferro)
           const isSprintFly = ud.flyFast || speedRatio > 0.85;
-          const bodyLean = isSprintFly ? 0.88 : 0.74;
+          const bodyLean = isSprintFly ? 0.92 : 0.76;
           t.hipY = 1.12;
           t.spRx = bodyLean + pitchByVelY;
           t.chRx = 0.24;
@@ -2826,15 +2968,15 @@ class CharacterBuilder {
           t.spRz = turnBank * 0.75;
           t.hipRz = turnBank;
 
-          // Repulsor Palms pointed backwards and down for thrust
-          t.aLRx = 0.72; t.aLRz = -0.24; t.aLJx = -0.12;
-          t.aRRx = 0.72; t.aRRz = 0.24;  t.aRJx = -0.12;
+          // Repulsor Palms apontados para trás gerando empuxo contínuo
+          t.aLRx = 0.78; t.aLRz = -0.24; t.aLJx = -0.10;
+          t.aRRx = 0.78; t.aRRz = 0.24;  t.aRJx = -0.10;
 
-          // Streamlined straight legs with toes pointed back
-          t.lLRx = 0.34; t.lLJx = 0.08; t.lLRz = -0.06; t.footPitchL = -0.55;
-          t.lRRx = 0.34; t.lRJx = 0.08; t.lRRz = 0.06;  t.footPitchR = -0.55;
+          // Pernas retas e alinhadas em flecha supersônica
+          t.lLRx = 0.36; t.lLJx = 0.06; t.lLRz = -0.06; t.footPitchL = -0.58;
+          t.lRRx = 0.36; t.lRJx = 0.06; t.lRRz = 0.06;  t.footPitchR = -0.58;
         } else {
-          // High-Tech Servo Hover with micro repulsor pulses
+          // Hover servo-mecânico com micro-pulsos de compensação
           const hoverBob = Math.sin(time * 3.5) * 0.045;
           t.hipY = 1.15 + hoverBob;
           t.spRx = 0.08;
@@ -2846,23 +2988,23 @@ class CharacterBuilder {
         }
       } else if (hid === 'thor') {
         if (isMoving) {
-          // God of Thunder: Hammer-Pulled Aerodynamic Flight
-          t.spRx = 0.65 + pitchByVelY;
-          t.chRx = 0.20;
-          t.hdRx = -0.74 - pitchByVelY * 0.6;
+          // Thor: Deus do Trovão puxado pelo Mjolnir em ponta de lança
+          t.spRx = 0.68 + pitchByVelY;
+          t.chRx = 0.22;
+          t.hdRx = -0.76 - pitchByVelY * 0.6;
           t.spRz = turnBank * 0.6;
           t.hipRz = turnBank * 0.85;
 
-          // Right arm holding Mjolnir pulled straight forward
-          t.aRRx = -2.88; t.aRRy = -0.10; t.aRRz = 0.08; t.aRJx = -0.05;
-          // Left arm held back in heroic counter-balance
-          t.aLRx = 0.48;  t.aLRz = -0.65; t.aLJx = -0.38;
+          // Braço direito estendido liderando a trajetória com o Mjolnir
+          t.aRRx = -2.92; t.aRRy = -0.08; t.aRRz = 0.06; t.aRJx = -0.05;
+          // Braço esquerdo mantido para trás em contra-peso aerodinâmico
+          t.aLRx = 0.52;  t.aLRz = -0.68; t.aLJx = -0.38;
 
-          // Powerful warrior flight silhouette (one leg bent, one trailing)
-          t.lLRx = 0.42;  t.lLJx = 0.55; t.lLRz = -0.12;
+          // Silhueta poderosa de guerreiro (um joelho dobrado, perna oposta estendida)
+          t.lLRx = 0.42;  t.lLJx = 0.58; t.lLRz = -0.12;
           t.lRRx = 0.18;  t.lRJx = 0.25; t.lRRz = 0.12;
         } else {
-          // Hovering Storm God
+          // Hover do Deus da Tempestade
           const thBob = Math.sin(time * 2.8) * 0.04;
           t.hipY = 1.16 + thBob;
           t.spRx = 0.08;
@@ -2871,8 +3013,8 @@ class CharacterBuilder {
           t.lLRx = -0.08; t.lLJx = 0.24; t.lLRz = -0.10;
           t.lRRx = 0.12;  t.lRJx = 0.32; t.lRRz = 0.10;
         }
-      } else if (hid === 'doctor_strange' || hid === 'scarlet_witch') {
-        // Mystic / Arcane Levitation & Dimensional Gliding
+      } else if (hid === 'doctor_strange') {
+        // Doutor Estranho: Levitação mística nobre sustentada pelo Manto de Levitação
         const mysticFloat = Math.sin(time * 3.2);
         const mysticCos = Math.cos(time * 2.8);
         t.hipY = 1.18 + mysticFloat * 0.07;
@@ -2882,23 +3024,52 @@ class CharacterBuilder {
         t.spRz = turnBank * 0.5;
         t.hipRz = turnBank * 0.7;
 
-        // Gesturing mystical arms weaving spell glyphs
-        t.aLRx = -0.85 + mysticFloat * 0.18;
-        t.aLRz = -0.65 + mysticCos * 0.12;
-        t.aLJx = -0.55;
-        t.aRRx = -0.85 - mysticFloat * 0.18;
-        t.aRRz = 0.65 - mysticCos * 0.12;
-        t.aRJx = -0.55;
+        // Mãos tecendo círculos e mudras arcanos dinâmicos em tempo real
+        t.aLRx = -0.92 + mysticFloat * 0.22;
+        t.aLRz = -0.62 + mysticCos * 0.14;
+        t.aLJx = -0.58;
+        t.aRRx = -0.92 - mysticFloat * 0.22;
+        t.aRRz = 0.62 - mysticCos * 0.14;
+        t.aRJx = -0.58;
 
-        // Elegant asymmetric mystic levitation legs (partial lotus / flowing drape)
+        // Pernas em drapeado elegante e semi-lótus assimétrico
         t.lLRx = 0.28 + Math.sin(time * 2.4) * 0.06;
-        t.lLJx = 0.68;
+        t.lLJx = 0.72;
         t.lLRz = -0.18;
         t.lRRx = -0.06 + Math.cos(time * 2.4) * 0.06;
         t.lRJx = 0.38;
         t.lRRz = 0.15;
+      } else if (hid === 'scarlet_witch') {
+        // Feiticeira Escarlate: Levitação espectral e perturbadora da Magia do Caos
+        const chaosSin1 = Math.sin(time * 3.8);
+        const chaosCos1 = Math.cos(time * 3.2);
+        const chaosSin2 = Math.sin(time * 4.4 + 1.2);
+        t.hipY = 1.20 + chaosSin1 * 0.08;
+        t.spRx = 0.24 + (isMoving ? 0.22 : 0) + pitchByVelY * 0.45;
+        t.chRx = 0.10;
+        t.hdRx = -0.26 - pitchByVelY * 0.3;
+        t.spRz = turnBank * 0.65;
+        t.hipRz = turnBank * 0.85;
+
+        // Braços ondulando em frequências assimétricas hipnóticas de hex mágico
+        t.aLRx = -0.78 + chaosSin1 * 0.28;
+        t.aLRz = -0.68 + chaosCos1 * 0.18;
+        t.aLJx = -0.65 + chaosSin2 * 0.22;
+        t.aRRx = -0.78 - chaosSin2 * 0.28;
+        t.aRRz = 0.68 - chaosCos1 * 0.18;
+        t.aRJx = -0.65 - chaosSin1 * 0.22;
+
+        // Pés em ponta de bailarina mística descendente
+        t.lLRx = 0.32 + chaosSin1 * 0.08;
+        t.lLJx = 0.58;
+        t.lLRz = -0.16;
+        t.footPitchL = -0.45;
+        t.lRRx = 0.12 - chaosSin1 * 0.08;
+        t.lRJx = 0.42;
+        t.lRRz = 0.16;
+        t.footPitchR = -0.45;
       } else {
-        // Universal / Boss Flight (Doctor Doom, The Void, Magneto)
+        // Universal / Chefes (Doctor Doom, The Void, Magneto)
         t.spRx = 0.45 + pitchByVelY;
         t.chRx = 0.16;
         t.hdRx = -0.48;
@@ -2919,10 +3090,35 @@ class CharacterBuilder {
       const isDiving = swV.y < -1.5;
       const pitch = THREE.MathUtils.clamp(-swV.y * 0.045, -0.68, 0.68);
       const bankSwing = THREE.MathUtils.clamp((ud.swingAnchorRel ? (ud.swingAnchorRel.x * 0.045) : 0), -0.52, 0.52);
+      const isBoth = ud.swingArm === 'both';
       const isLeftArm = ud.swingArm === 'left';
-      const swingStyle = (ud.swingIndex || 0) % 3;
+      const swingStyle = (((ud.swingIndex || 1) - 1) % 7 + 7) % 7;
+      const sway = Math.sin((ud._animPhase || 0) * 1.15);
 
-      t.hipY = 1.05 + (isAscending ? 0.14 : (isDiving ? -0.10 : 0));
+      // IK analítico: converte a âncora para o espaço local do peito e alinha o braço
+      // inteiro (ombro -> cotovelo -> punho) exatamente na direção da teia.
+      mesh.updateMatrixWorld(true);
+      const chest = p.chest;
+      const localAnchor = ud.swingAnchor
+        ? chest.worldToLocal(ud.swingAnchor.clone())
+        : new THREE.Vector3(0, 4.0, 2.0);
+      const downVec = new THREE.Vector3(0, -1, 0);
+      const aimQ = new THREE.Quaternion();
+      const aimE = new THREE.Euler();
+      const aimArm = (arm, leftSide) => {
+        const dir = localAnchor.clone().sub(arm.root.position);
+        if (dir.lengthSq() < 0.0001) return;
+        dir.normalize();
+        aimQ.setFromUnitVectors(downVec, dir);
+        aimE.setFromQuaternion(aimQ, 'XYZ');
+        if (leftSide) {
+          t.aLRx = aimE.x; t.aLRy = aimE.y; t.aLRz = aimE.z; t.aLJx = -0.03;
+        } else {
+          t.aRRx = aimE.x; t.aRRy = aimE.y; t.aRRz = aimE.z; t.aRJx = -0.03;
+        }
+      };
+
+      t.hipY = 1.05 + (isAscending ? 0.16 : (isDiving ? -0.12 : 0));
       t.spRx = 0.32 + pitch;
       t.chRx = 0.18;
       t.spRz = bankSwing;
@@ -2930,56 +3126,49 @@ class CharacterBuilder {
       t.hdRx = -0.28 - pitch * 0.55;
       t.hdRz = -bankSwing * 0.5;
 
-      // Active Swinging Arm (Web Anchor Hand)
-      if (isLeftArm) {
-        // Braço esquerdo erguido em tensão máxima com a teia
-        t.aLRx = -2.82;
-        t.aLRz = -0.14 + bankSwing * 0.2;
-        t.aLJx = -0.08;
-        // Braço direito livre em pose acrobática estabilizadora
-        if (swingStyle === 0) {
-          // Pose clássica Peter Parker com braço aberto em arco
-          t.aRRx = 0.68;
-          t.aRRz = 0.85;
-          t.aRJx = -0.45;
-        } else if (swingStyle === 1) {
-          // Braço estendido para trás cortando o ar
-          t.aRRx = 0.95;
-          t.aRRz = 0.42;
-          t.aRJx = -0.18;
-        } else {
-          // Braço recolhido tático no peito
-          t.aRRx = -0.85;
-          t.aRRz = 0.45;
-          t.aRJx = -1.15;
-        }
+      // Braço(s) de sustentação: mira IK exata na âncora
+      if (isBoth) {
+        aimArm(p.armL, true);
+        aimArm(p.armR, false);
+      } else if (isLeftArm) {
+        aimArm(p.armL, true);
       } else {
-        // Braço direito erguido em tensão máxima com a teia
-        t.aRRx = -2.82;
-        t.aRRz = 0.14 + bankSwing * 0.2;
-        t.aRJx = -0.08;
-        // Braço esquerdo livre em pose acrobática estabilizadora
+        aimArm(p.armR, false);
+      }
+
+      // Braço livre: pose acrobática própria de cada estilo (sempre o lado oposto ao da teia)
+      const freeLeft = !isLeftArm;
+      const freeArm = (leftSide, rx, ry, rz, jx) => {
+        if (leftSide) { t.aLRx = rx; t.aLRy = ry; t.aLRz = rz; t.aLJx = jx; }
+        else { t.aRRx = rx; t.aRRy = ry; t.aRRz = rz; t.aRJx = jx; }
+      };
+      if (!isBoth) {
         if (swingStyle === 0) {
-          // Pose clássica Peter Parker com braço aberto em arco
-          t.aLRx = 0.68;
-          t.aLRz = -0.85;
-          t.aLJx = -0.45;
-        } else if (swingStyle === 1) {
-          // Braço estendido para trás cortando o ar
-          t.aLRx = 0.95;
-          t.aLRz = -0.42;
-          t.aLJx = -0.18;
+          // Clássico: braço livre aberto em arco estabilizador
+          freeArm(freeLeft, 0.68, 0, freeLeft ? 0.85 : -0.85, -0.45);
+        } else if (swingStyle === 2) {
+          // Hang-time: mão livre perto da máscara
+          freeArm(freeLeft, -1.25, 0, freeLeft ? 0.42 : -0.42, -1.45);
+        } else if (swingStyle === 3) {
+          // Torpedo: braço recolhido junto ao corpo
+          freeArm(freeLeft, 0.95, 0, freeLeft ? 0.32 : -0.32, -0.12);
+        } else if (swingStyle === 4) {
+          // Tesoura: braço em cruz
+          freeArm(freeLeft, -0.45, 0, freeLeft ? 0.95 : -0.95, -0.35);
+        } else if (swingStyle === 5) {
+          // Superman: braço livre estendido à frente cortando o vento
+          freeArm(freeLeft, -2.75, 0, freeLeft ? 0.16 : -0.16, -0.04);
+        } else if (swingStyle === 6) {
+          // Air tuck: braço livre cruzado sobre o peito
+          freeArm(freeLeft, -1.65, freeLeft ? 0.35 : -0.35, freeLeft ? 0.55 : -0.55, -1.65);
         } else {
-          // Braço recolhido tático no peito
-          t.aLRx = -0.85;
-          t.aLRz = -0.45;
-          t.aLJx = -1.15;
+          freeArm(freeLeft, -0.85, 0, freeLeft ? 0.55 : -0.55, -1.15);
         }
       }
 
-      // Pernas: 3 Variações Acrobáticas Icônicas
+      // 7 Variações Acrobáticas de Pernas e Tronco
       if (swingStyle === 0) {
-        // Estilo 0: Acrobata Clássico (Perna interna flexionada alta, perna externa esticada em cauda)
+        // Clássico: perna interna recolhida, externa esticada em cauda
         if (isLeftArm) {
           t.lLRx = -1.25; t.lLJx = 1.82; t.lLRz = -0.18; t.footPitchL = 0.42;
           t.lRRx = 0.52;  t.lRJx = 0.35; t.lRRz = 0.18;  t.footPitchR = -0.35;
@@ -2988,36 +3177,68 @@ class CharacterBuilder {
           t.lLRx = 0.52;  t.lLJx = 0.35; t.lLRz = -0.18; t.footPitchL = -0.35;
         }
       } else if (swingStyle === 1) {
-        // Estilo 1: Torpedo Aerodinâmico (Pernas estendidas chutando para frente no arco)
-        t.lLRx = -0.88; t.lLJx = 0.65; t.lLRz = -0.12; t.footPitchL = 0.35;
-        t.lRRx = -0.72; t.lRJx = 0.55; t.lRRz = 0.12;  t.footPitchR = 0.35;
-      } else {
-        // Estilo 2: Pumping Acrobatic Tuck (Na descida pernas esticam, na subida joelhos dobram)
-        if (isAscending) {
-          t.lLRx = -1.45; t.lLJx = 1.95; t.lLRz = -0.22;
-          t.lRRx = -1.35; t.lRJx = 1.75; t.lRRz = 0.22;
+        // Slingshot duplo: joelhos recolhidos prontos para o disparo
+        t.spRx = 0.45;
+        t.lLRx = -1.55 + sway * 0.08; t.lLJx = 2.15; t.lLRz = -0.15;
+        t.lRRx = -1.55 - sway * 0.08; t.lRJx = 2.15; t.lRRz = 0.15;
+        t.footPitchL = 0.35; t.footPitchR = 0.35;
+      } else if (swingStyle === 2) {
+        // Hang-time invertido: coluna arqueada para trás
+        t.spRx = -0.28 + pitch * 0.5;
+        t.hdRx = 0.35;
+        t.lLRx = -1.35 + sway * 0.06; t.lLJx = 1.65; t.lLRz = -0.25;
+        t.lRRx = -0.85 - sway * 0.06; t.lRJx = 1.25; t.lRRz = 0.25;
+      } else if (swingStyle === 3) {
+        // Torpedo: corpo horizontal, pernas esticadas para trás
+        t.spRx = 0.65 + pitch;
+        t.lLRx = 0.38; t.lLJx = 0.12; t.lLRz = -0.08; t.footPitchL = -0.45;
+        t.lRRx = 0.38; t.lRJx = 0.12; t.lRRz = 0.08;  t.footPitchR = -0.45;
+      } else if (swingStyle === 4) {
+        // Tesoura: perna externa chutando alto em arco centrífugo
+        if (isLeftArm) {
+          t.lLRx = -0.65; t.lLJx = 0.85; t.lLRz = -0.12;
+          t.lRRx = -1.45; t.lRJx = 0.45; t.lRRz = 0.45; t.footPitchR = 0.45;
         } else {
-          t.lLRx = 0.45;  t.lLJx = 0.25; t.lLRz = -0.10;
-          t.lRRx = 0.38;  t.lRJx = 0.20; t.lRRz = 0.10;
+          t.lRRx = -0.65; t.lRJx = 0.85; t.lRRz = 0.12;
+          t.lLRx = -1.45; t.lLJx = 0.45; t.lLRz = -0.45; t.footPitchL = 0.45;
         }
+      } else if (swingStyle === 5) {
+        // Superman: tronco deitado no vetor de voo, pernas juntas e esticadas
+        t.spRx = 0.82 + pitch * 0.6;
+        t.chRx = 0.10;
+        t.hdRx = -0.85;
+        t.lLRx = 0.30 + sway * 0.04; t.lLJx = 0.08; t.lLRz = -0.05; t.footPitchL = -0.55;
+        t.lRRx = 0.30 - sway * 0.04; t.lRJx = 0.10; t.lRRz = 0.05;  t.footPitchR = -0.55;
+      } else {
+        // Air tuck spin: joelhos no peito e giro de ombros no balanço
+        t.spRx = 0.52 + pitch * 0.4;
+        t.chRy = sway * 0.35;
+        t.hipRz = bankSwing * 0.65 + sway * 0.22;
+        t.lLRx = -1.85 + sway * 0.10; t.lLJx = 2.30; t.lLRz = -0.22;
+        t.lRRx = -1.85 - sway * 0.10; t.lRJx = 2.30; t.lRRz = 0.22;
+        t.footPitchL = 0.50; t.footPitchR = 0.50;
       }
     }
 
     if (ud.swingReleaseFlip > 0) {
       const flipU = 1.0 - (ud.swingReleaseFlip / 0.52);
       const flipSin = Math.sin(flipU * Math.PI);
-      const isCorkscrew = (ud.swingReleaseStyle || 0) === 1;
-      if (isCorkscrew) {
-        // High-velocity corkscrew barrel roll
+      const rStyle = (ud.swingReleaseStyle || 0) % 3;
+      if (rStyle === 1) {
+        // Release 1: Corkscrew Barrel Roll 360°
         t.hipRy += flipU * Math.PI * 2.0;
         t.spRx += flipSin * 0.45;
         t.spRz += flipSin * 0.65;
+      } else if (rStyle === 2) {
+        // Release 2: High-Altitude Gainer / Back Somersault
+        t.hipRx -= flipU * Math.PI * 2.0;
+        t.spRx -= flipSin * 0.45;
       } else {
-        // Acrobatic full front somersault
+        // Release 0: Acrobatic Front Somersault
         t.hipRx += flipU * Math.PI * 2.0;
         t.spRx += flipSin * 0.55;
       }
-      t.hipY += flipSin * 0.28;
+      t.hipY += flipSin * 0.32;
       t.lLRx = THREE.MathUtils.lerp(t.lLRx, -1.35, flipSin);
       t.lLJx = THREE.MathUtils.lerp(t.lLJx, 1.95, flipSin);
       t.lRRx = THREE.MathUtils.lerp(t.lRRx, -1.35, flipSin);
@@ -3433,6 +3654,15 @@ class CharacterBuilder {
     p.armR.root.rotation.set(rp.aRRx, rp.aRRy, rp.aRRz);
     p.armR.joint.rotation.set(rp.aRJx, 0, 0);
 
+    // Punhos fechados agarrando a teia durante o balanço (e relaxados fora dele)
+    if (ud.isSwinging) {
+      p.armL.tip.rotation.set(-0.55, 0, -0.10);
+      p.armR.tip.rotation.set(-0.55, 0, 0.10);
+    } else if (p.armL.tip.rotation.x !== 0 || p.armL.tip.rotation.z !== 0) {
+      p.armL.tip.rotation.set(0, 0, 0);
+      p.armR.tip.rotation.set(0, 0, 0);
+    }
+
     p.legL.root.rotation.set(rp.lLRx, 0, rp.lLRz);
     p.legL.joint.rotation.set(rp.lLJx, 0, 0);
     p.legL.tip.rotation.set((rp.footPitchL || 0) - (rp.lLRx + rp.lLJx) * (isGrounded && !ud.isSwimming ? 0.85 : 0.2), 0, 0);
@@ -3440,6 +3670,23 @@ class CharacterBuilder {
     p.legR.root.rotation.set(rp.lRRx, 0, rp.lRRz);
     p.legR.joint.rotation.set(rp.lRJx, 0, 0);
     p.legR.tip.rotation.set((rp.footPitchR || 0) - (rp.lRRx + rp.lRJx) * (isGrounded && !ud.isSwimming ? 0.85 : 0.2), 0, 0);
+
+    // Trava de solo: mantém a bota mais baixa exatamente sobre o chão em
+    // caminhada, corrida, agachamento e pouso. Corrige afundamento e flutuação
+    // sem remover a fase aérea de corrida/salto.
+    if (isGrounded && !ud.isFlying && !ud.isSwinging && !ud.isSwimming) {
+      mesh.updateMatrixWorld(true);
+      const footBox = CharacterBuilder._groundBox || (CharacterBuilder._groundBox = new THREE.Box3());
+      footBox.setFromObject(p.legL.tip);
+      let footBottom = footBox.min.y;
+      footBox.setFromObject(p.legR.tip);
+      footBottom = Math.min(footBottom, footBox.min.y) - mesh.position.y;
+      if (footBottom < -0.004) {
+        p.hips.position.y += (-0.004 - footBottom);
+      } else if (footBottom > 0.002 && footBottom < 0.085) {
+        p.hips.position.y -= (footBottom - 0.002);
+      }
+    }
 
     if (ud.waldoes && ud.waldoes.length) {
       // Waldoes (Iron Spider) recolhem 100% no pack das costas durante repouso/movimento,

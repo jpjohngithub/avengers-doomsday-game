@@ -732,6 +732,11 @@ class DoomsdayGame {
   safeRequestPointerLock() {
     if (!this.isPlaying || this.isPaused || this.isGameOver) return;
     try {
+      if (document.activeElement && document.activeElement !== document.body && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+      window.focus();
+      document.body.focus();
       const p = document.body.requestPointerLock();
       if (p && typeof p.catch === 'function') p.catch(() => {});
     } catch (_) {}
@@ -770,6 +775,15 @@ class DoomsdayGame {
     this.initPlayer();
 
     this.isPlaying = true;
+    // Tira o foco de qualquer botão e entrega o teclado ao canvas do jogo
+    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
+    }
+    const canvasEl = this.renderer && this.renderer.domElement;
+    if (canvasEl) {
+      canvasEl.tabIndex = 0;
+      canvasEl.focus({ preventScroll: true });
+    }
     window.soundSystem.setBossMode(false);
     this.safeRequestPointerLock();
   }
@@ -787,32 +801,56 @@ class DoomsdayGame {
     });
 
     window.addEventListener('contextmenu', (e) => {
-      if (this.isPlaying || (e.target && e.target.tagName === 'CANVAS')) e.preventDefault();
+      e.preventDefault();
     });
+
+    window.addEventListener('auxclick', (e) => {
+      e.preventDefault();
+    });
+
+    // Botões e cards nunca retêm foco: sem isso, Space/Enter reativariam o
+    // último botão clicado e disparariam atalhos do navegador.
+    const isTypingTarget = (el) => !!(el && el.closest && el.closest('input, textarea, select, [contenteditable="true"]'));
+    const findUiControl = (el) => (el && el.closest)
+      ? el.closest('button, a, [role="button"], .map-card, .roster-card, .interactive')
+      : null;
+    document.addEventListener('mousedown', (e) => {
+      if (isTypingTarget(e.target)) return;
+      if (findUiControl(e.target)) e.preventDefault();
+    }, true);
+    document.addEventListener('click', (e) => {
+      if (isTypingTarget(e.target)) return;
+      const el = findUiControl(e.target);
+      if (el) requestAnimationFrame(() => { if (el.blur) el.blur(); });
+    }, true);
 
     window.addEventListener('keydown', (e) => {
       const code = e.code;
+      const isDevKey = code === 'F11' || code === 'F12';
+      const typing = isTypingTarget(e.target);
 
-      // Intercept and prevent browser default shortcuts and actions when game is focused/playing
+      // Bloqueio rigoroso apenas durante a gameplay. Na seleção de heróis e nos
+      // menus o teclado continua livre para os controles da interface.
       const isGameControl = [
-        'Space', 'Tab', 'Enter', 'Escape',
+        'Space', 'Tab', 'Enter', 'Escape', 'Backspace',
         'KeyW', 'KeyA', 'KeyS', 'KeyD',
-        'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown',
-        'KeyC', 'ControlLeft', 'ControlRight', 'ShiftLeft', 'ShiftRight',
-        'KeyE', 'KeyQ', 'KeyR', 'KeyF', 'KeyM', 'KeyK', 'KeyP', 'KeyN',
-        'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'
+        'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End',
+        'KeyC', 'ControlLeft', 'ControlRight', 'ShiftLeft', 'ShiftRight', 'AltLeft', 'AltRight',
+        'KeyE', 'KeyQ', 'KeyR', 'KeyF', 'KeyM', 'KeyK', 'KeyP', 'KeyN', 'KeyZ', 'KeyX', 'KeyV', 'KeyB',
+        'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0',
+        'Slash', 'Quote', 'Backquote'
       ].includes(code);
+      const browserFunctionKey = /^F[1-9]$|^F1[0-2]$/.test(code) && !isDevKey;
 
-      if (this.isPlaying) {
-        // Allow developer/fullscreen shortcuts (F11, F12) while blocking browser actions for game keys and Ctrl combinations
-        const isFKey = /^F[1-9][0-2]?$/.test(code);
-        if (!isFKey && (isGameControl || e.ctrlKey || e.metaKey || code === 'Space' || code === 'Tab' || code.startsWith('Arrow') || code.startsWith('Key'))) {
-          e.preventDefault();
-        }
-      } else {
-        if (code === 'Space' || code === 'ArrowUp' || code === 'ArrowDown') {
-          e.preventDefault();
-        }
+      const shouldPrevent = !typing && !isDevKey && this.isPlaying && (
+        isGameControl || browserFunctionKey ||
+        e.ctrlKey || e.altKey || e.metaKey ||
+        code === 'Space' || code === 'Tab' || code === 'Backspace' ||
+        code.startsWith('Arrow') || code.startsWith('Key') || code.startsWith('Digit')
+      );
+      if (shouldPrevent) {
+        e.preventDefault();
+        e.stopPropagation();
       }
 
       this.keys[code] = true;
@@ -900,6 +938,7 @@ class DoomsdayGame {
           this.applyHeroSquash(-0.18);
           if (this.playerMesh && this.playerMesh.userData) {
             this.playerMesh.userData.doubleJumpFlip = 0.52;
+            this.playerMesh.userData.doubleJumpStyle = ((this.playerState.jumpFlipCount = ((this.playerState.jumpFlipCount || 0) + 1)) % 3);
           }
           this.spawnShockwave(this.playerState.pos.clone().add(new THREE.Vector3(0, 0.3, 0)), HEROES_DATA[this.selectedHeroId].colorHex, 2.8, 0.25);
           window.soundSystem.playJump();
@@ -933,20 +972,22 @@ class DoomsdayGame {
       if (code === 'KeyF') {
         this.triggerHealFlask();
       }
-    });
+    }, { capture: true });
 
     window.addEventListener('keyup', (e) => {
-      this.keys[e.code] = false;
-      if (this.isPlaying && (e.code === 'Space' || e.code === 'Tab' || e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyC' || e.code.startsWith('Arrow'))) {
+      const code = e.code;
+      const isDevKey = code === 'F11' || code === 'F12';
+      if (!isDevKey && this.isPlaying && (e.ctrlKey || e.altKey || e.metaKey || code === 'Space' || code === 'Tab' || code.startsWith('Arrow') || code.startsWith('Key') || code.startsWith('Digit'))) {
         e.preventDefault();
       }
-      if (e.code === 'KeyC' || e.code === 'ControlLeft' || e.code === 'ControlRight') {
+      this.keys[code] = false;
+      if (code === 'KeyC' || code === 'ControlLeft' || code === 'ControlRight') {
         this.playerState.isCrouching = false;
       }
-      if (e.code === 'KeyE' && this.selectedHeroId === 'spider_man' && this.playerState.isSwinging) {
+      if (code === 'KeyE' && this.selectedHeroId === 'spider_man' && this.playerState.isSwinging) {
         this.releaseWebSwing(true);
       }
-    });
+    }, { capture: true });
 
     window.addEventListener('blur', () => {
       for (const k in this.keys) {
@@ -1014,9 +1055,10 @@ class DoomsdayGame {
     });
 
     window.addEventListener('wheel', (e) => {
+      e.preventDefault();
       if (!this.isPlaying || this.isPaused) return;
       this.userCamDist = THREE.MathUtils.clamp((this.userCamDist || 5.6) + e.deltaY * 0.005, 4.2, 9.6);
-    }, { passive: true });
+    }, { passive: false });
   }
 
   applyHeroSquash(amount = 0.2) {
@@ -1276,7 +1318,13 @@ class DoomsdayGame {
     const toAnchor = bestAnchor.clone().sub(ps.pos);
     const rightVec = new THREE.Vector3(Math.cos(ps.yaw), 0, -Math.sin(ps.yaw));
     const sideDot = toAnchor.dot(rightVec);
-    ps.swingArm = sideDot < -0.35 ? 'left' : (sideDot > 0.35 ? 'right' : (ps.swingIndex % 2 === 0 ? 'right' : 'left'));
+    // 7 estilos de web swing: 0 Clássico, 1 Pegada Dupla, 2 Hang-Time, 3 Torpedo, 4 Tesoura, 5 Superman, 6 Air Tuck
+    const swingStyle = ((ps.swingIndex - 1) % 7 + 7) % 7;
+    if (swingStyle === 1) {
+      ps.swingArm = 'both';
+    } else {
+      ps.swingArm = sideDot < -0.35 ? 'left' : (sideDot > 0.35 ? 'right' : (ps.swingIndex % 2 === 0 ? 'right' : 'left'));
+    }
 
     if (ps.pos.y < floorY + 2.5) {
       ps.pos.y += 1.4;
@@ -1286,18 +1334,33 @@ class DoomsdayGame {
     }
     ps.vel.addScaledVector(forward, 13);
 
-    const unitGeo = new THREE.CylinderGeometry(0.055, 0.055, 1.0, 6);
+    const unitGeo = new THREE.CylinderGeometry(0.032, 0.046, 1.0, 6);
     unitGeo.translate(0, 0.5, 0);
     unitGeo.rotateX(Math.PI / 2);
-    const webMesh = new THREE.Mesh(unitGeo, CustomShaders.createBeamShaderMaterial(0xffffff, 0xf8fafc));
-    const isLeft = ps.swingArm === 'left';
-    const armOffset = isLeft ? -0.42 : 0.42;
-    const handW = ps.pos.clone().add(new THREE.Vector3(rightVec.x * armOffset, 2.15, rightVec.z * armOffset));
-    webMesh.position.copy(handW);
-    webMesh.lookAt(bestAnchor);
-    webMesh.scale.set(1, 1, Math.max(0.2, handW.distanceTo(bestAnchor)));
-    this.scene.add(webMesh);
-    ps.swingWebLine = webMesh;
+
+    // Grupo de teias: uma por mão (a pegada dupla cria duas linhas convergindo na âncora)
+    const webGroup = new THREE.Group();
+    const strandSides = ps.swingArm === 'both' ? ['left', 'right'] : [ps.swingArm || 'right'];
+    strandSides.forEach((side) => {
+      const strand = new THREE.Mesh(unitGeo, CustomShaders.createBeamShaderMaterial(0xffffff, 0xf8fafc));
+      strand.userData.swingSide = side;
+      strand.position.set(0, 0, 0);
+      strand.scale.set(1, 1, 0.2);
+      webGroup.add(strand);
+    });
+
+    // Pequeno "splat" de teia no ponto de ancoragem
+    const splat = new THREE.Mesh(
+      new THREE.SphereGeometry(0.16, 8, 6),
+      new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.92 })
+    );
+    splat.position.copy(bestAnchor);
+    splat.userData.isWebSplat = true;
+    webGroup.add(splat);
+
+    this.scene.add(webGroup);
+    ps.swingWebLine = webGroup;
+    ps.swingWebLineSides = strandSides;
     window.soundSystem.playWebSwing();
   }
 
@@ -1555,7 +1618,7 @@ class DoomsdayGame {
       this.applyHeroSquash(-0.2);
       if (this.playerMesh && this.playerMesh.userData) {
         this.playerMesh.userData.swingReleaseFlip = 0.52;
-        this.playerMesh.userData.swingReleaseStyle = ((this.playerState.swingIndex || 0) % 2);
+        this.playerMesh.userData.swingReleaseStyle = ((this.playerState.swingIndex || 0) % 3);
       }
       window.soundSystem.playJump();
     }
@@ -2555,16 +2618,6 @@ class DoomsdayGame {
       if (ps.vel.lengthSq() > 1) {
         ps.yaw = Math.atan2(ps.vel.x, ps.vel.z);
       }
-      if (ps.swingWebLine) {
-        const isLeft = ps.swingArm === 'left';
-        const rightVec = new THREE.Vector3(Math.cos(ps.yaw), 0, -Math.sin(ps.yaw));
-        const armOffset = isLeft ? -0.42 : 0.42;
-        const handW = ps.pos.clone().add(new THREE.Vector3(rightVec.x * armOffset, 2.15, rightVec.z * armOffset));
-        ps.swingWebLine.position.copy(handW);
-        ps.swingWebLine.lookAt(ps.swingAnchor);
-        const rLen = handW.distanceTo(ps.swingAnchor);
-        ps.swingWebLine.scale.set(1, 1, Math.max(0.2, rLen));
-      }
     }
     // 2. FREE MYSTIC / THUNDER FLIGHT (Strange & Thor)
     else if (ps.isFlying) {
@@ -2728,11 +2781,13 @@ class DoomsdayGame {
 
     if (ps.isSwinging && ps.swingAnchor) {
       pMesh.userData.swingVelocity = ps.vel.clone();
+      pMesh.userData.swingAnchor = ps.swingAnchor.clone();
       pMesh.userData.swingAnchorRel = ps.swingAnchor.clone().sub(ps.pos);
       pMesh.userData.swingArm = ps.swingArm || 'right';
       pMesh.userData.swingIndex = ps.swingIndex || 0;
     } else {
       pMesh.userData.swingVelocity = null;
+      pMesh.userData.swingAnchor = null;
       pMesh.userData.swingAnchorRel = null;
     }
 
@@ -2754,6 +2809,35 @@ class DoomsdayGame {
     const bank = isMoving ? moveDir.clone().cross(fwdHero).y : 0;
     CharacterBuilder.animateCharacter(pMesh, delta, isMoving, ps.isGrounded, time, bank);
     this.updateClothForCharacter(pMesh, delta, time);
+
+    // Conectar cada fio de teia exatamente no punho/disparador do Homem-Aranha
+    if (ps.isSwinging && ps.swingWebLine && ps.swingAnchor) {
+      pMesh.updateMatrixWorld(true);
+      const parts = pMesh.userData.parts;
+      const anchor = ps.swingAnchor;
+      const tmpHand = new THREE.Vector3();
+      const tmpDir = new THREE.Vector3();
+      ps.swingWebLine.children.forEach((strand) => {
+        const side = strand.userData.swingSide;
+        if (!side) return;
+        const hand = side === 'left' ? (parts && parts.handL) : (parts && parts.handR);
+        if (hand) {
+          hand.getWorldPosition(tmpHand);
+        } else {
+          const rightVec = new THREE.Vector3(Math.cos(ps.yaw), 0, -Math.sin(ps.yaw));
+          const armOffset = side === 'left' ? -0.42 : 0.42;
+          tmpHand.copy(ps.pos).add(new THREE.Vector3(rightVec.x * armOffset, 2.15, rightVec.z * armOffset));
+        }
+        tmpDir.copy(anchor).sub(tmpHand);
+        const rLen = Math.max(0.2, tmpDir.length());
+        tmpDir.normalize();
+        // Sai do centro do punho e avança 4 cm para não atravessar a malha da mão
+        tmpHand.addScaledVector(tmpDir, 0.04);
+        strand.position.copy(tmpHand);
+        strand.lookAt(anchor);
+        strand.scale.set(1, 1, Math.max(0.16, rLen - 0.04));
+      });
+    }
 
     // Smoothly transition into Gothic Throne Room Atmosphere when crossing Castle Gate
     const targetIndoor = ps.pos.z < -502 && ps.pos.z > -640 && Math.abs(ps.pos.x) < 35 ? 1.0 : 0.0;
