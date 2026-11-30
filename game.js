@@ -587,6 +587,10 @@ class DoomsdayGame {
           e.preventDefault();
           e.stopPropagation();
         }
+        if (typeof card.blur === 'function') card.blur();
+        if (document.activeElement && typeof document.activeElement.blur === 'function') {
+          document.activeElement.blur();
+        }
         window.soundSystem.init();
         window.soundSystem.playUISelect();
         document.querySelectorAll('.roster-card').forEach((c) => c.classList.remove('active'));
@@ -808,20 +812,56 @@ class DoomsdayGame {
       e.preventDefault();
     });
 
-    // Botões e cards nunca retêm foco: sem isso, Space/Enter reativariam o
-    // último botão clicado e disparariam atalhos do navegador.
+    // Bloqueia botões laterais de navegação do mouse (Voltar/Avançar página no navegador)
+    const preventMouseNav = (e) => {
+      if (e.button === 3 || e.button === 4) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener('pointerdown', preventMouseNav, true);
+    window.addEventListener('mousedown', preventMouseNav, true);
+    window.addEventListener('mouseup', preventMouseNav, true);
+
+    // Botões e cards nunca retêm foco: impede que Space/Enter reativem o último botão
+    // ou disparem atalhos do navegador ao clicar na tela.
     const isTypingTarget = (el) => !!(el && el.closest && el.closest('input, textarea, select, [contenteditable="true"]'));
     const findUiControl = (el) => (el && el.closest)
       ? el.closest('button, a, [role="button"], .map-card, .roster-card, .interactive')
       : null;
+
+    document.addEventListener('focusin', (e) => {
+      if (isTypingTarget(e.target)) return;
+      if (e.target && typeof e.target.blur === 'function') {
+        e.target.blur();
+      }
+    }, true);
+
     document.addEventListener('mousedown', (e) => {
       if (isTypingTarget(e.target)) return;
-      if (findUiControl(e.target)) e.preventDefault();
+      if (findUiControl(e.target)) {
+        e.preventDefault();
+        const el = findUiControl(e.target);
+        if (el && typeof el.blur === 'function') el.blur();
+      }
+      if (document.activeElement && !isTypingTarget(document.activeElement) && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
     }, true);
+
     document.addEventListener('click', (e) => {
       if (isTypingTarget(e.target)) return;
       const el = findUiControl(e.target);
-      if (el) requestAnimationFrame(() => { if (el.blur) el.blur(); });
+      if (el && typeof el.blur === 'function') el.blur();
+      if (document.activeElement && !isTypingTarget(document.activeElement) && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+      requestAnimationFrame(() => {
+        if (el && typeof el.blur === 'function') el.blur();
+        if (document.activeElement && !isTypingTarget(document.activeElement) && typeof document.activeElement.blur === 'function') {
+          document.activeElement.blur();
+        }
+      });
     }, true);
 
     window.addEventListener('keydown', (e) => {
@@ -829,8 +869,9 @@ class DoomsdayGame {
       const isDevKey = code === 'F11' || code === 'F12';
       const typing = isTypingTarget(e.target);
 
-      // Bloqueio rigoroso apenas durante a gameplay. Na seleção de heróis e nos
-      // menus o teclado continua livre para os controles da interface.
+      // Bloqueio rigoroso dos atalhos do navegador em toda a experiência do jogo:
+      // tanto na seleção de heróis quanto durante a partida, clicar num botão/card
+      // ou apertar qualquer tecla do jogo nunca rola a página, recarrega (F5) ou abre atalhos.
       const isGameControl = [
         'Space', 'Tab', 'Enter', 'Escape', 'Backspace',
         'KeyW', 'KeyA', 'KeyS', 'KeyD',
@@ -842,7 +883,7 @@ class DoomsdayGame {
       ].includes(code);
       const browserFunctionKey = /^F[1-9]$|^F1[0-2]$/.test(code) && !isDevKey;
 
-      const shouldPrevent = !typing && !isDevKey && this.isPlaying && (
+      const shouldPrevent = !typing && !isDevKey && (
         isGameControl || browserFunctionKey ||
         e.ctrlKey || e.altKey || e.metaKey ||
         code === 'Space' || code === 'Tab' || code === 'Backspace' ||
@@ -883,10 +924,8 @@ class DoomsdayGame {
       }
 
       if (!this.isPlaying) {
-        if (code === 'Enter' || code === 'Space') {
-          e.preventDefault();
-          this.startGame();
-        }
+        // No menu de seleção, nenhuma tecla inicia a partida.
+        // A partida só começa pelo clique em "INICIAR INCURSÃO".
         return;
       }
       if (code === 'KeyP') {
@@ -977,8 +1016,14 @@ class DoomsdayGame {
     window.addEventListener('keyup', (e) => {
       const code = e.code;
       const isDevKey = code === 'F11' || code === 'F12';
-      if (!isDevKey && this.isPlaying && (e.ctrlKey || e.altKey || e.metaKey || code === 'Space' || code === 'Tab' || code.startsWith('Arrow') || code.startsWith('Key') || code.startsWith('Digit'))) {
+      const typing = isTypingTarget(e.target);
+      if (!typing && !isDevKey && (
+        e.ctrlKey || e.altKey || e.metaKey ||
+        code === 'Space' || code === 'Tab' || code === 'Backspace' ||
+        code.startsWith('Arrow') || code.startsWith('Key') || code.startsWith('Digit')
+      )) {
         e.preventDefault();
+        e.stopPropagation();
       }
       this.keys[code] = false;
       if (code === 'KeyC' || code === 'ControlLeft' || code === 'ControlRight') {
