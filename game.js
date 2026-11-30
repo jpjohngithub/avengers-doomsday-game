@@ -787,11 +787,34 @@ class DoomsdayGame {
     });
 
     window.addEventListener('contextmenu', (e) => {
-      if (this.isPlaying) e.preventDefault();
+      if (this.isPlaying || (e.target && e.target.tagName === 'CANVAS')) e.preventDefault();
     });
 
     window.addEventListener('keydown', (e) => {
       const code = e.code;
+
+      // Intercept and prevent browser default shortcuts and actions when game is focused/playing
+      const isGameControl = [
+        'Space', 'Tab', 'Enter', 'Escape',
+        'KeyW', 'KeyA', 'KeyS', 'KeyD',
+        'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown',
+        'KeyC', 'ControlLeft', 'ControlRight', 'ShiftLeft', 'ShiftRight',
+        'KeyE', 'KeyQ', 'KeyR', 'KeyF', 'KeyM', 'KeyK', 'KeyP', 'KeyN',
+        'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'
+      ].includes(code);
+
+      if (this.isPlaying) {
+        // Allow developer/fullscreen shortcuts (F11, F12) while blocking browser actions for game keys and Ctrl combinations
+        const isFKey = /^F[1-9][0-2]?$/.test(code);
+        if (!isFKey && (isGameControl || e.ctrlKey || e.metaKey || code === 'Space' || code === 'Tab' || code.startsWith('Arrow') || code.startsWith('Key'))) {
+          e.preventDefault();
+        }
+      } else {
+        if (code === 'Space' || code === 'ArrowUp' || code === 'ArrowDown') {
+          e.preventDefault();
+        }
+      }
+
       this.keys[code] = true;
       if (e.repeat) return;
 
@@ -875,6 +898,9 @@ class DoomsdayGame {
           this.playerState.vel.y = 15.2;
           this.playerState.jumpsRemaining = 0;
           this.applyHeroSquash(-0.18);
+          if (this.playerMesh && this.playerMesh.userData) {
+            this.playerMesh.userData.doubleJumpFlip = 0.52;
+          }
           this.spawnShockwave(this.playerState.pos.clone().add(new THREE.Vector3(0, 0.3, 0)), HEROES_DATA[this.selectedHeroId].colorHex, 2.8, 0.25);
           window.soundSystem.playJump();
         }
@@ -911,12 +937,27 @@ class DoomsdayGame {
 
     window.addEventListener('keyup', (e) => {
       this.keys[e.code] = false;
-      if (e.code === 'KeyC' || e.code === 'ControlLeft') {
+      if (this.isPlaying && (e.code === 'Space' || e.code === 'Tab' || e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyC' || e.code.startsWith('Arrow'))) {
+        e.preventDefault();
+      }
+      if (e.code === 'KeyC' || e.code === 'ControlLeft' || e.code === 'ControlRight') {
         this.playerState.isCrouching = false;
       }
       if (e.code === 'KeyE' && this.selectedHeroId === 'spider_man' && this.playerState.isSwinging) {
         this.releaseWebSwing(true);
       }
+    });
+
+    window.addEventListener('blur', () => {
+      for (const k in this.keys) {
+        this.keys[k] = false;
+      }
+      if (this.playerState) {
+        this.playerState.isCrouching = false;
+        this.playerState.isSliding = false;
+      }
+      this.mouseDown = false;
+      this.rightMouseDown = false;
     });
 
     document.addEventListener('mousedown', (e) => {
@@ -1230,6 +1271,12 @@ class DoomsdayGame {
     ps.isGrounded = false;
     ps.swingAnchor = bestAnchor;
     ps.swingRopeLen = Math.max(8.5, Math.min(22, ps.pos.distanceTo(bestAnchor) * 0.9));
+    ps.swingIndex = ((ps.swingIndex || 0) + 1);
+
+    const toAnchor = bestAnchor.clone().sub(ps.pos);
+    const rightVec = new THREE.Vector3(Math.cos(ps.yaw), 0, -Math.sin(ps.yaw));
+    const sideDot = toAnchor.dot(rightVec);
+    ps.swingArm = sideDot < -0.35 ? 'left' : (sideDot > 0.35 ? 'right' : (ps.swingIndex % 2 === 0 ? 'right' : 'left'));
 
     if (ps.pos.y < floorY + 2.5) {
       ps.pos.y += 1.4;
@@ -1243,7 +1290,9 @@ class DoomsdayGame {
     unitGeo.translate(0, 0.5, 0);
     unitGeo.rotateX(Math.PI / 2);
     const webMesh = new THREE.Mesh(unitGeo, CustomShaders.createBeamShaderMaterial(0xffffff, 0xf8fafc));
-    const handW = ps.pos.clone().add(new THREE.Vector3(0, 1.9, 0));
+    const isLeft = ps.swingArm === 'left';
+    const armOffset = isLeft ? -0.42 : 0.42;
+    const handW = ps.pos.clone().add(new THREE.Vector3(rightVec.x * armOffset, 2.15, rightVec.z * armOffset));
     webMesh.position.copy(handW);
     webMesh.lookAt(bestAnchor);
     webMesh.scale.set(1, 1, Math.max(0.2, handW.distanceTo(bestAnchor)));
@@ -1505,7 +1554,8 @@ class DoomsdayGame {
       this.playerState.jumpsRemaining = 1;
       this.applyHeroSquash(-0.2);
       if (this.playerMesh && this.playerMesh.userData) {
-        this.playerMesh.userData.swingReleaseFlip = 0.45;
+        this.playerMesh.userData.swingReleaseFlip = 0.52;
+        this.playerMesh.userData.swingReleaseStyle = ((this.playerState.swingIndex || 0) % 2);
       }
       window.soundSystem.playJump();
     }
@@ -2506,7 +2556,10 @@ class DoomsdayGame {
         ps.yaw = Math.atan2(ps.vel.x, ps.vel.z);
       }
       if (ps.swingWebLine) {
-        const handW = ps.pos.clone().add(new THREE.Vector3(0, 1.9, 0));
+        const isLeft = ps.swingArm === 'left';
+        const rightVec = new THREE.Vector3(Math.cos(ps.yaw), 0, -Math.sin(ps.yaw));
+        const armOffset = isLeft ? -0.42 : 0.42;
+        const handW = ps.pos.clone().add(new THREE.Vector3(rightVec.x * armOffset, 2.15, rightVec.z * armOffset));
         ps.swingWebLine.position.copy(handW);
         ps.swingWebLine.lookAt(ps.swingAnchor);
         const rLen = handW.distanceTo(ps.swingAnchor);
@@ -2671,9 +2724,13 @@ class DoomsdayGame {
     pMesh.userData.slideProgress = ps.isSliding ? (1.0 - ps.slideTimer / 0.85) : 0;
     pMesh.userData.vertVel = ps.vel.y;
 
+    pMesh.userData.flyFast = ps.isFlying && (!!this.keys['ShiftLeft'] || Math.hypot(ps.vel.x, ps.vel.z) > 13);
+
     if (ps.isSwinging && ps.swingAnchor) {
       pMesh.userData.swingVelocity = ps.vel.clone();
       pMesh.userData.swingAnchorRel = ps.swingAnchor.clone().sub(ps.pos);
+      pMesh.userData.swingArm = ps.swingArm || 'right';
+      pMesh.userData.swingIndex = ps.swingIndex || 0;
     } else {
       pMesh.userData.swingVelocity = null;
       pMesh.userData.swingAnchorRel = null;
