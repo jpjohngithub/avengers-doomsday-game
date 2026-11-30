@@ -684,6 +684,26 @@ class SoundSystem {
     noise.start(now);
   }
 
+  playSlide() {
+    if (!this.ctx || this.isMuted) return;
+    const now = this.ctx.currentTime;
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.createNoiseBuffer(0.48);
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1450, now);
+    filter.frequency.exponentialRampToValueAtTime(320, now + 0.44);
+    filter.Q.setValueAtTime(2.2, now);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.35, now + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+    noise.connect(filter);
+    filter.connect(g);
+    g.connect(this.sfxGain);
+    noise.start(now);
+  }
+
   playHitConfirm(isHeavy = false) {
     if (!this.ctx || this.isMuted) return;
     const now = this.ctx.currentTime;

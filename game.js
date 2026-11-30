@@ -32,6 +32,11 @@ class DoomsdayGame {
       isGrounded: true,
       isFlying: false,
       isSwinging: false,
+      isCrouching: false,
+      isSliding: false,
+      slideTimer: 0,
+      slideSparkTimer: 0,
+      slideDir: new THREE.Vector3(),
       swingCooldown: 0,
       swingAnchor: null,
       swingRopeLen: 14,
@@ -418,6 +423,10 @@ class DoomsdayGame {
     this.playerState.isGrounded = true;
     this.playerState.isFlying = false;
     this.playerState.isSwinging = false;
+    this.playerState.isCrouching = false;
+    this.playerState.isSliding = false;
+    this.playerState.slideTimer = 0;
+    this.playerState.slideSparkTimer = 0;
     this.playerState.swingCooldown = 0;
     this.playerState.jumpsRemaining = 2;
     this.playerState.hp = hero.health;
@@ -833,7 +842,17 @@ class DoomsdayGame {
 
       if (code === 'Space') {
         const canFly = ['doctor_strange', 'thor', 'iron_man', 'scarlet_witch'].includes(this.selectedHeroId);
-        if (this.playerState.isSwimming) {
+        if (this.playerState.isSliding) {
+          // Slide Jump: salto rasante ágil preservando momento cinético
+          this.playerState.isSliding = false;
+          this.playerState.isGrounded = false;
+          this.playerState.vel.y = 15.6;
+          this.playerState.jumpsRemaining = 1;
+          this.applyHeroSquash(-0.24);
+          this.spawnShockwave(this.playerState.pos.clone().add(new THREE.Vector3(0, 0.1, 0)), 0x38bdf8, 3.2, 0.25);
+          window.soundSystem.playJump();
+          return;
+        } else if (this.playerState.isSwimming) {
           this.playerState.vel.y = 17.5;
           this.playerState.isSwimming = false;
           this.playerState.isGrounded = false;
@@ -843,6 +862,7 @@ class DoomsdayGame {
         } else if (this.playerState.isSwinging) {
           this.releaseWebSwing(true);
         } else if (this.playerState.isGrounded || this.playerState.coyoteTimer > 0) {
+          if (this.playerMesh && this.playerMesh.userData) this.playerMesh.userData.jumpSquashTimer = 0.09;
           this.playerState.vel.y = 16.8;
           this.playerState.isGrounded = false;
           this.playerState.coyoteTimer = 0;
@@ -857,6 +877,18 @@ class DoomsdayGame {
           this.applyHeroSquash(-0.18);
           this.spawnShockwave(this.playerState.pos.clone().add(new THREE.Vector3(0, 0.3, 0)), HEROES_DATA[this.selectedHeroId].colorHex, 2.8, 0.25);
           window.soundSystem.playJump();
+        }
+      }
+
+      if (code === 'KeyC' || code === 'ControlLeft') {
+        const ps = this.playerState;
+        if (!ps.isFlying && !ps.isSwinging && !ps.isSwimming && ps.isGrounded) {
+          const horizSpd = Math.hypot(ps.vel.x, ps.vel.z);
+          if (horizSpd > 5.5 || ps.dashCooldown > 0.05) {
+            this.triggerSlide();
+          } else {
+            ps.isCrouching = true;
+          }
         }
       }
 
@@ -879,6 +911,9 @@ class DoomsdayGame {
 
     window.addEventListener('keyup', (e) => {
       this.keys[e.code] = false;
+      if (e.code === 'KeyC' || e.code === 'ControlLeft') {
+        this.playerState.isCrouching = false;
+      }
       if (e.code === 'KeyE' && this.selectedHeroId === 'spider_man' && this.playerState.isSwinging) {
         this.releaseWebSwing(true);
       }
@@ -1469,6 +1504,9 @@ class DoomsdayGame {
       }
       this.playerState.jumpsRemaining = 1;
       this.applyHeroSquash(-0.2);
+      if (this.playerMesh && this.playerMesh.userData) {
+        this.playerMesh.userData.swingReleaseFlip = 0.45;
+      }
       window.soundSystem.playJump();
     }
   }
@@ -1553,6 +1591,40 @@ class DoomsdayGame {
       this.triggerEventBanner('ESQUIVA PERFEITA', '#fbbf24');
       window.soundSystem.playPerfectDodge();
     }
+  }
+
+  // ==========================================================================
+  // SLIDE MECHANIC (Kinetic Slide Boost + Dynamic Friction + Low Profile)
+  // ==========================================================================
+  triggerSlide() {
+    const ps = this.playerState;
+    if (ps.isSliding || !ps.isGrounded || ps.isFlying || ps.isSwinging || ps.isSwimming) return;
+
+    ps.isSliding = true;
+    ps.isCrouching = false;
+    ps.slideTimer = 0.85;
+    ps.slideSparkTimer = 0;
+
+    const dir = new THREE.Vector3(ps.vel.x, 0, ps.vel.z);
+    if (dir.lengthSq() < 0.1) {
+      dir.set(Math.sin(ps.yaw), 0, Math.cos(ps.yaw));
+    }
+    dir.normalize();
+    ps.slideDir.copy(dir);
+
+    const hero = HEROES_DATA[this.selectedHeroId];
+    const baseSpeed = hero ? hero.speed : 16;
+    const currentSpeed = Math.hypot(ps.vel.x, ps.vel.z);
+    const slideSpeed = Math.max(baseSpeed * 1.54, currentSpeed * 1.28);
+    ps.vel.x = dir.x * slideSpeed;
+    ps.vel.z = dir.z * slideSpeed;
+    ps.yaw = Math.atan2(dir.x, dir.z);
+
+    if (window.soundSystem && window.soundSystem.playSlide) {
+      window.soundSystem.playSlide();
+    }
+    this.spawnSparks(ps.pos.clone().add(new THREE.Vector3(0, 0.15, 0)), 0xe2e8f0, 8);
+    this.spawnShockwave(ps.pos.clone().add(new THREE.Vector3(0, 0.08, 0)), 0x94a3b8, 2.2, 0.22);
   }
 
   triggerHealFlask() {
@@ -2511,18 +2583,44 @@ class DoomsdayGame {
         }
       } else {
         ps.isSwimming = false;
-        const targetSpeed = hero.speed * (this.playerAgilityMult || 1.0);
-        if (isMoving) {
-          ps.vel.x = THREE.MathUtils.lerp(ps.vel.x, moveDir.x * targetSpeed, delta * 12);
-          ps.vel.z = THREE.MathUtils.lerp(ps.vel.z, moveDir.z * targetSpeed, delta * 12);
-          const desiredYaw = Math.atan2(moveDir.x, moveDir.z);
-          let diff = desiredYaw - ps.yaw;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          ps.yaw += diff * Math.min(1, delta * 14);
-        } else {
-          ps.vel.x *= Math.exp(-12 * delta);
-          ps.vel.z *= Math.exp(-12 * delta);
+
+        // Slide Update & Dynamic Friction Decay
+        if (ps.isSliding) {
+          ps.slideTimer -= delta;
+          ps.vel.x *= Math.exp(-2.2 * delta);
+          ps.vel.z *= Math.exp(-2.2 * delta);
+
+          ps.slideSparkTimer = (ps.slideSparkTimer || 0) + delta;
+          if (ps.slideSparkTimer > 0.08) {
+            ps.slideSparkTimer = 0;
+            this.spawnSparks(ps.pos.clone().add(new THREE.Vector3(0, 0.12, 0)), 0xe2e8f0, 4);
+          }
+
+          if (ps.slideTimer <= 0 || !ps.isGrounded) {
+            ps.isSliding = false;
+            if ((this.keys['KeyC'] || this.keys['ControlLeft']) && ps.isGrounded) {
+              ps.isCrouching = true;
+            }
+          }
+        } else if (ps.isGrounded) {
+          ps.isCrouching = !!(this.keys['KeyC'] || this.keys['ControlLeft']);
+        }
+
+        const crouchMult = ps.isCrouching ? 0.42 : 1.0;
+        const targetSpeed = hero.speed * (this.playerAgilityMult || 1.0) * crouchMult;
+        if (!ps.isSliding) {
+          if (isMoving) {
+            ps.vel.x = THREE.MathUtils.lerp(ps.vel.x, moveDir.x * targetSpeed, delta * 12);
+            ps.vel.z = THREE.MathUtils.lerp(ps.vel.z, moveDir.z * targetSpeed, delta * 12);
+            const desiredYaw = Math.atan2(moveDir.x, moveDir.z);
+            let diff = desiredYaw - ps.yaw;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            ps.yaw += diff * Math.min(1, delta * 14);
+          } else {
+            ps.vel.x *= Math.exp(-12 * delta);
+            ps.vel.z *= Math.exp(-12 * delta);
+          }
         }
 
         if (!ps.isGrounded) ps.vel.y -= 38.0 * delta;
@@ -2534,7 +2632,16 @@ class DoomsdayGame {
 
         const newFloorY = this.world.getSupportHeight(ps.pos.x, ps.pos.z, ps.pos.y);
         if (ps.pos.y <= newFloorY) {
-          if (!ps.isGrounded && ps.vel.y < -12) this.applyHeroSquash(0.18);
+          if (!ps.isGrounded) {
+            const impact = Math.abs(ps.vel.y);
+            if (impact > 6) {
+              this.applyHeroSquash(THREE.MathUtils.clamp(impact * 0.016, 0.12, 0.28));
+              pMesh.userData._landSquash = THREE.MathUtils.clamp(impact / 22.0, 0.35, 1.0);
+              if (impact > 14) {
+                this.spawnShockwave(ps.pos.clone().add(new THREE.Vector3(0, 0.08, 0)), 0x94a3b8, 2.5, 0.2);
+              }
+            }
+          }
           ps.pos.y = newFloorY;
           ps.vel.y = 0;
           ps.isGrounded = true;
@@ -2559,6 +2666,18 @@ class DoomsdayGame {
     pMesh.userData.isFlying = ps.isFlying;
     pMesh.userData.isSwinging = ps.isSwinging;
     pMesh.userData.isSwimming = !!ps.isSwimming;
+    pMesh.userData.isCrouching = !!ps.isCrouching;
+    pMesh.userData.isSliding = !!ps.isSliding;
+    pMesh.userData.slideProgress = ps.isSliding ? (1.0 - ps.slideTimer / 0.85) : 0;
+    pMesh.userData.vertVel = ps.vel.y;
+
+    if (ps.isSwinging && ps.swingAnchor) {
+      pMesh.userData.swingVelocity = ps.vel.clone();
+      pMesh.userData.swingAnchorRel = ps.swingAnchor.clone().sub(ps.pos);
+    } else {
+      pMesh.userData.swingVelocity = null;
+      pMesh.userData.swingAnchorRel = null;
+    }
 
     let yawDelta = ps.yaw - (this._prevHeroYaw !== undefined ? this._prevHeroYaw : ps.yaw);
     while (yawDelta > Math.PI) yawDelta -= Math.PI * 2;
@@ -2610,7 +2729,7 @@ class DoomsdayGame {
     }
 
     const shoulderRight = new THREE.Vector3(Math.cos(this.camYaw), 0, -Math.sin(this.camYaw));
-    const shoulderY = ps.isFlying ? 2.35 : (ps.isSwimming ? 1.65 : 2.15);
+    const shoulderY = ps.isFlying ? 2.35 : (ps.isSwimming ? 1.65 : (ps.isSliding ? 1.35 : (ps.isCrouching ? 1.55 : 2.15)));
     const pivot = new THREE.Vector3(
       this.camAnchor.x + shoulderRight.x * 0.46,
       this.camAnchor.y + shoulderY,
